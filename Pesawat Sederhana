@@ -1,0 +1,2588 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0284c7" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="SciLab Pesawat Sederhana" />
+  <link rel="manifest" href='data:application/manifest+json,{"name":"SciLab SMP - Lab Virtual Pesawat Sederhana","short_name":"SciLab Mekanik","start_url":".","display":"standalone","background_color":"#f0f9ff","theme_color":"#0284c7"}' />
+  <title>SciLab SMP — Lab Virtual: Pesawat Sederhana (Pengungkit, Katrol, Bidang Miring, &amp; Roda Gigi)</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700;800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #f0f9ff 0%, #eef2ff 52%, #fffbeb 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(2, 132, 199, 0.35);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.94) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes spinSlow {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-slow {
+      animation: spinSlow 14s linear infinite;
+    }
+
+    .sim-canvas {
+      display: block;
+      width: 100%;
+      border-radius: 1rem;
+      touch-action: none;
+    }
+
+    @media print {
+      body * { visibility: hidden; }
+      #printable-report, #printable-report * { visibility: visible; }
+      #printable-report {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: 2px solid #0284c7 !important;
+      }
+      .no-print { display: none !important; }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-200 selection:text-sky-900">
+
+  <!-- TOAST NOTIFIKASI DINAMIS -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL PROFIL SISWA                                                    -->
+  <!-- ===================================================================== -->
+  <div id="profile-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-sky-100 animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center shadow-md">
+            <i data-lucide="cog" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Identitas Peneliti Mekanik</h2>
+            <p class="text-xs text-slate-500">Isi profilmu untuk menyimpan XP, Level & Rapor</p>
+          </div>
+        </div>
+        <button onclick="toggleProfileModal(false)" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form onsubmit="saveStudentProfile(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nama Lengkap Siswa</label>
+          <input type="text" id="input-student-name" required placeholder="Contoh: Nadia Putri"
+            class="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 outline-none text-sm font-semibold transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Kelas</label>
+          <select id="input-student-class"
+            class="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 outline-none text-sm font-semibold bg-white transition">
+            <option value="VIII-A">Kelas VIII-A</option>
+            <option value="VIII-B">Kelas VIII-B</option>
+            <option value="VIII-C">Kelas VIII-C</option>
+            <option value="VIII-D">Kelas VIII-D</option>
+            <option value="VIII-E">Kelas VIII-E</option>
+            <option value="VIII-F">Kelas VIII-F</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Pilih Avatar Sains / Mekanik</label>
+          <div id="avatar-selector" class="grid grid-cols-6 gap-2"></div>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 transition">
+          <i data-lucide="rocket" class="w-4 h-4"></i>
+          Simpan & Masuk Lab Virtual
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL KOLEKSI LENCANA (6 BADGES)                                      -->
+  <!-- ===================================================================== -->
+  <div id="badges-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-indigo-100 animate-pop max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
+            <i data-lucide="award" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Koleksi 6 Lencana Mekanik</h2>
+            <p class="text-xs text-slate-500">Buka semua lencana dengan menyelesaikan misi belajar!</p>
+          </div>
+        </div>
+        <button onclick="toggleBadgesModal(false)" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="badges-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL KODE GOOGLE APPS SCRIPT (UNTUK GURU)                            -->
+  <!-- ===================================================================== -->
+  <div id="gas-code-modal" class="fixed inset-0 z-50 bg-slate-900/65 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-2xl w-full p-6 shadow-2xl border border-slate-200 animate-pop max-h-[90vh] flex flex-col">
+      <div class="flex items-center justify-between mb-3">
+        <div>
+          <h3 class="text-lg font-extrabold text-slate-900">Kode Google Apps Script (Untuk Guru)</h3>
+          <p class="text-xs text-slate-500">Salin kode ini ke Google Sheets → Ekstensi → Apps Script → Deploy sebagai Web App</p>
+        </div>
+        <button onclick="toggleGasCodeModal(false)" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <pre id="gas-script-code" class="bg-slate-900 text-emerald-300 font-mono text-xs p-4 rounded-2xl overflow-x-auto overflow-y-auto flex-1 leading-relaxed select-all">function doPost(e) {
+  try {
+    var sheet = SpreadsheetApp.getActiveSpreadsheet().getActiveSheet();
+    if (sheet.getLastRow() === 0) {
+      sheet.appendRow([
+        "Waktu Kirim", "Nama Siswa", "Kelas", "Skor Evaluasi",
+        "Predikat", "Benar / Total", "Total XP", "Level",
+        "Soal Hitung Selesai", "Lencana Diraih"
+      ]);
+    }
+    var data = JSON.parse(e.postData.contents);
+    sheet.appendRow([
+      new Date(),
+      data.nama_siswa,
+      data.kelas,
+      data.skor_evaluasi,
+      data.predikat,
+      data.rincian_benar,
+      data.total_xp,
+      data.level_title,
+      data.soal_hitung_selesai,
+      data.lencana
+    ]);
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "success", message: "Data tersimpan" }))
+      .setMimeType(ContentService.MimeType.JSON);
+  } catch (err) {
+    return ContentService
+      .createTextOutput(JSON.stringify({ status: "error", message: err.toString() }))
+      .setMimeType(ContentService.MimeType.JSON);
+  }
+}</pre>
+
+      <div class="mt-4 flex items-center justify-between gap-2">
+        <span class="text-[11px] text-slate-500">Akses Web App: pilih <strong>Anyone (Siapa saja)</strong> saat Deploy.</span>
+        <button onclick="copyGasScriptCode()"
+          class="px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-extrabold flex items-center gap-1.5 transition">
+          <i data-lucide="copy" class="w-4 h-4"></i> Salin Kode Apps Script
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HEADER UTAMA & HUD GAMIFIKASI                                         -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/95 backdrop-blur-md border-b border-sky-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 via-blue-600 to-indigo-600 text-white flex items-center justify-center shadow-md">
+            <i data-lucide="settings" class="w-6 h-6 animate-spin-slow"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2 flex-wrap">
+              <span class="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-sky-700 to-indigo-700 bg-clip-text text-transparent">SciLab SMP</span>
+              <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-amber-100 text-amber-800 border border-amber-200">IPA Kelas VIII</span>
+            </div>
+            <p class="text-xs text-slate-500 font-medium hidden sm:block">Lab Virtual: Pesawat Sederhana (Pengungkit, Katrol, Bidang Miring, &amp; Roda Gigi)</p>
+          </div>
+        </div>
+
+        <!-- HUD Gamifikasi -->
+        <div class="flex items-center gap-2 sm:gap-2.5 flex-wrap">
+          <div class="flex items-center gap-2 bg-gradient-to-r from-indigo-50 to-sky-50 border border-indigo-100 px-3 py-1.5 rounded-2xl">
+            <div class="flex flex-col">
+              <div class="flex items-center gap-1.5">
+                <span id="hud-level" class="text-xs font-extrabold text-indigo-700">Lv.1 Magang Mekanik</span>
+                <span class="text-slate-300">•</span>
+                <span id="hud-xp" class="text-xs font-mono font-bold text-sky-700">0 XP</span>
+              </div>
+              <div class="w-32 sm:w-36 h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
+                <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-sky-500 to-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div title="Streak Jawaban Benar" class="flex items-center gap-1 bg-orange-50 border border-orange-200 text-orange-700 px-2.5 py-1.5 rounded-2xl text-xs font-extrabold">
+            <span>🔥</span>
+            <span id="hud-streak">0</span>
+          </div>
+
+          <button onclick="toggleBadgesModal(true)"
+            class="flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-2xl text-xs font-bold transition">
+            <i data-lucide="award" class="w-4 h-4 text-amber-600"></i>
+            <span id="hud-badge-count">0/6</span>
+          </button>
+
+          <button onclick="toggleProfileModal(true)"
+            class="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white pl-2 pr-3 py-1.5 rounded-2xl text-xs font-semibold transition shadow-sm">
+            <span id="hud-avatar" class="text-base leading-none">⚙️</span>
+            <div class="text-left leading-tight">
+              <div id="hud-name" class="font-bold max-w-[95px] sm:max-w-[130px] truncate">Siswa Tamu</div>
+              <div id="hud-class" class="text-[10px] text-sky-300 font-medium">VIII-A</div>
+            </div>
+            <i data-lucide="pencil" class="w-3 h-3 text-slate-400"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- NAVIGASI 4 TAB UTAMA -->
+      <nav class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2" role="tablist">
+        <button onclick="switchTab('materi')" id="tab-btn-materi"
+          class="tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border">
+          <i data-lucide="book-open" class="w-4 h-4 shrink-0"></i>
+          <span>1. Eksplorasi Materi</span>
+        </button>
+
+        <button onclick="switchTab('simulasi')" id="tab-btn-simulasi"
+          class="tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border">
+          <i data-lucide="cpu" class="w-4 h-4 shrink-0"></i>
+          <span>2. Simulasi Lab Virtual</span>
+        </button>
+
+        <button onclick="switchTab('tantangan')" id="tab-btn-tantangan"
+          class="tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border">
+          <i data-lucide="calculator" class="w-4 h-4 shrink-0"></i>
+          <span>3. Tantangan Hitung</span>
+        </button>
+
+        <button onclick="switchTab('evaluasi')" id="tab-btn-evaluasi"
+          class="tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border">
+          <i data-lucide="trophy" class="w-4 h-4 shrink-0"></i>
+          <span>4. Evaluasi &amp; Rapor</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- KONTEN UTAMA                                                          -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: EKSPLORASI MATERI INTERAKTIF (4 PILAR PESAWAT SEDERHANA)     -->
+    <!-- =================================================================== -->
+    <section id="tab-materi" class="tab-panel space-y-6 animate-pop">
+      <!-- Hero Banner -->
+      <div class="rounded-3xl bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-700 text-white p-6 sm:p-7 shadow-xl shadow-sky-600/15">
+        <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+          <div class="max-w-3xl space-y-2">
+            <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 text-xs font-bold">
+              <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i> 4 Pilar Pesawat Sederhana • Kurikulum Merdeka IPA VIII
+            </span>
+            <h1 class="text-xl sm:text-2xl font-extrabold tracking-tight">Alat Sederhana yang Mempermudah Usaha Manusia</h1>
+            <p class="text-sky-100 text-xs sm:text-sm leading-relaxed">
+              Pesawat sederhana membantu kita melakukan usaha dengan mengubah besar gaya, arah gaya, atau jarak perpindahan. Eksplorasi 4 jenisnya di bawah ini dan raih <strong class="text-amber-300">+20 XP</strong> di tiap Mini Cek Pemahaman!
+            </p>
+          </div>
+          <!-- Sub-Navigasi 4 Materi -->
+          <div class="grid grid-cols-2 sm:flex flex-wrap gap-2 shrink-0">
+            <button onclick="switchMateriSub('pengungkit')" id="mat-nav-pengungkit" class="mat-nav-btn px-3.5 py-2.5 rounded-2xl text-xs font-extrabold bg-white text-sky-900 shadow-md transition">⚖️ Pengungkit</button>
+            <button onclick="switchMateriSub('katrol')" id="mat-nav-katrol" class="mat-nav-btn px-3.5 py-2.5 rounded-2xl text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white transition">🏗️ Katrol</button>
+            <button onclick="switchMateriSub('bidang')" id="mat-nav-bidang" class="mat-nav-btn px-3.5 py-2.5 rounded-2xl text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white transition">📐 Bidang Miring</button>
+            <button onclick="switchMateriSub('rodagigi')" id="mat-nav-rodagigi" class="mat-nav-btn px-3.5 py-2.5 rounded-2xl text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white transition">⚙️ Roda Gigi &amp; Poros</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-MATERI A: PENGUNGKIT / TUAS -->
+      <div id="mat-panel-pengungkit" class="mat-panel bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-6 space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-sky-100 text-sky-800 text-xs font-extrabold">
+            PILAR 1 • PENGUNGKIT (TUAS)
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Titik Tumpu (T), Beban (B), &amp; Kuasa (K)</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Pengungkit bekerja berdasarkan keseimbangan momen gaya: hasil kali <strong>beban (w) dengan lengan beban (l<sub>b</sub>)</strong> sama dengan <strong>gaya kuasa (F) dengan lengan kuasa (l<sub>k</sub>)</strong>. Semakin panjang l<sub>k</sub>, semakin kecil gaya F yang diperlukan!
+          </p>
+
+          <div class="p-4 rounded-2xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-sky-400 font-bold">Rumus Pengungkit &amp; KM</div>
+              <div class="text-lg sm:text-xl font-mono font-extrabold text-amber-300 mt-0.5">w · l<sub>b</sub> = F · l<sub>k</sub> &nbsp;|&nbsp; KM = l<sub>k</sub> / l<sub>b</sub></div>
+            </div>
+            <div class="text-xs text-slate-300">
+              <div><strong>w</strong> = Beban (N), <strong>F</strong> = Kuasa (N)</div>
+              <div><strong>l<sub>b</sub></strong> = Lengan beban, <strong>l<sub>k</sub></strong> = Lengan kuasa</div>
+            </div>
+          </div>
+
+          <!-- Mini Cek Pemahaman 1 -->
+          <div class="p-4 rounded-2xl bg-sky-50 border border-sky-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-sky-900">💡 Mini Cek Pemahaman (+20 XP)</span>
+              <span id="mq1-status" class="text-xs font-bold text-slate-500">Belum terjawab</span>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-slate-800">
+              Gerobak dorong satu roda dan pemecah kemiri termasuk tuas jenis ke-2 karena...
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onclick="checkMiniQuiz(1, true, this)" class="mq1-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-sky-100 border border-sky-200 text-xs font-semibold transition">
+                A. Titik beban (B) berada di antara titik tumpu (T) dan titik kuasa (K)
+              </button>
+              <button onclick="checkMiniQuiz(1, false, this)" class="mq1-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-sky-100 border border-sky-200 text-xs font-semibold transition">
+                B. Titik tumpu (T) berada tepat di tengah antara beban dan kuasa
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Toggle Interaktif Tuas Jenis I, II, III -->
+        <div class="lg:col-span-6 bg-sky-50/70 rounded-2xl p-5 border border-sky-100 space-y-4">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-800">Eksplorasi 3 Jenis Pengungkit</span>
+            <span class="text-xs font-bold text-slate-500">Klik tombol untuk ubah diagram</span>
+          </div>
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setLeverClass(1)" id="lever-cls-1" class="lever-cls-btn py-2.5 px-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition">Tuas Jenis I</button>
+            <button onclick="setLeverClass(2)" id="lever-cls-2" class="lever-cls-btn py-2.5 px-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200 transition">Tuas Jenis II</button>
+            <button onclick="setLeverClass(3)" id="lever-cls-3" class="lever-cls-btn py-2.5 px-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200 transition">Tuas Jenis III</button>
+          </div>
+
+          <div class="bg-white rounded-2xl p-4 border border-sky-100">
+            <svg id="lever-diagram-svg" viewBox="0 0 380 155" class="w-full h-40">
+              <!-- Diisi dinamis oleh setLeverClass() -->
+            </svg>
+            <div id="lever-class-desc" class="mt-2 p-3 rounded-xl bg-indigo-50 border border-indigo-100 text-xs text-indigo-950 font-semibold"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-MATERI B: KATROL -->
+      <div id="mat-panel-katrol" class="mat-panel hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-6 space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-amber-100 text-amber-800 text-xs font-extrabold">
+            PILAR 2 • SISTEM KATROL
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Katrol Tetap, Katrol Bebas, &amp; Katrol Majemuk</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Katrol adalah roda beralur yang dililiti tali. Keuntungan Mekanis (<strong>KM</strong>) katrol ditentukan oleh <strong>jumlah penggal tali yang menopang beban</strong> secara langsung.
+          </p>
+
+          <div class="p-4 rounded-2xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-amber-400 font-bold">Rumus Umum Katrol</div>
+              <div class="text-xl font-mono font-extrabold text-amber-300 mt-0.5">KM = n &nbsp;|&nbsp; F = w / n</div>
+            </div>
+            <div class="text-xs text-slate-300">
+              <div><strong>n</strong> = Jumlah tali penahan beban</div>
+              <div><strong>s<sub>tali</sub></strong> = n × h<sub>beban</sub></div>
+            </div>
+          </div>
+
+          <!-- Mini Cek Pemahaman 2 -->
+          <div class="p-4 rounded-2xl bg-amber-50 border border-amber-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-amber-900">💡 Mini Cek Pemahaman (+20 XP)</span>
+              <span id="mq2-status" class="text-xs font-bold text-slate-500">Belum terjawab</span>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-slate-800">
+              Sebuah peti seberat 600 N diangkat menggunakan katrol majemuk (takal) dengan 4 penggal tali penahan beban (KM = 4). Berapa gaya tarik F minimal yang dibutuhkan?
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onclick="checkMiniQuiz(2, false, this)" class="mq2-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-amber-100 border border-amber-200 text-xs font-semibold transition">
+                A. 600 N (sama dengan berat beban)
+              </button>
+              <button onclick="checkMiniQuiz(2, true, this)" class="mq2-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-amber-100 border border-amber-200 text-xs font-semibold transition">
+                B. 150 N (seperempat dari berat beban)
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Perbandingan Interaktif 3 Jenis Katrol -->
+        <div class="lg:col-span-6 bg-amber-50/70 rounded-2xl p-5 border border-amber-100 space-y-4">
+          <div class="grid grid-cols-3 gap-2">
+            <button onclick="setPulleyPreview('tetap')" id="pul-prev-tetap" class="pul-prev-btn py-2.5 px-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white shadow-sm">Katrol Tetap</button>
+            <button onclick="setPulleyPreview('bebas')" id="pul-prev-bebas" class="pul-prev-btn py-2.5 px-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200">Katrol Bebas</button>
+            <button onclick="setPulleyPreview('takal')" id="pul-prev-takal" class="pul-prev-btn py-2.5 px-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200">Takal (KM=4)</button>
+          </div>
+          <div class="bg-white rounded-2xl p-4 border border-amber-100">
+            <svg id="pulley-diagram-svg" viewBox="0 0 360 165" class="w-full h-40"></svg>
+            <div id="pulley-preview-desc" class="mt-2 p-3 rounded-xl bg-amber-50 border border-amber-200 text-xs text-amber-950 font-semibold"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- SUB-MATERI C: BIDANG MIRING -->
+      <div id="mat-panel-bidang" class="mat-panel hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-emerald-100 text-emerald-800 text-xs font-extrabold">
+            PILAR 3 • BIDANG MIRING
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Lintasan Lebih Panjang, Gaya Dorong Lebih Ringan</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            Bidang miring adalah permukaan datar yang diletakkan miring membentuk sudut tertentu. Memindahkan benda melalui bidang miring sepanjang <strong>s</strong> ke ketinggian <strong>h</strong> memperkecil gaya dorong (<strong>F</strong>), meskipun jarak tempuhnya lebih panjang.
+          </p>
+
+          <div class="p-4 rounded-2xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-emerald-400 font-bold">Rumus Bidang Miring</div>
+              <div class="text-xl font-mono font-extrabold text-emerald-300 mt-0.5">F · s = w · h &nbsp;|&nbsp; KM = s / h = w / F</div>
+            </div>
+            <div class="text-xs text-slate-300">
+              <div><strong>s</strong> = Panjang papan miring (m)</div>
+              <div><strong>h</strong> = Tinggi ujung papan (m)</div>
+            </div>
+          </div>
+
+          <!-- Mini Cek Pemahaman 3 -->
+          <div class="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-emerald-900">💡 Mini Cek Pemahaman (+20 XP)</span>
+              <span id="mq3-status" class="text-xs font-bold text-slate-500">Belum terjawab</span>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-slate-800">
+              Mengapa jalan raya menuju puncak pegunungan selalu dibuat berkelok-kelok panjang dan tidak lurus menanjak curam?
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onclick="checkMiniQuiz(3, true, this)" class="mq3-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold transition">
+                A. Memperbesar panjang lintasan (s) agar sudut landai dan gaya mesin lebih ringan
+              </button>
+              <button onclick="checkMiniQuiz(3, false, this)" class="mq3-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-emerald-100 border border-emerald-200 text-xs font-semibold transition">
+                B. Mengurangi usaha total (W) yang dibutuhkan kendaraan untuk mencapai puncak
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-emerald-50/70 rounded-2xl p-5 border border-emerald-100 space-y-3">
+          <svg viewBox="0 0 340 175" class="w-full h-44 bg-white rounded-2xl border border-emerald-100 p-2">
+            <polygon points="40,145 290,145 290,55" fill="#d1fae5" stroke="#059669" stroke-width="3" />
+            <text x="145" y="90" fill="#047857" font-size="12" font-weight="bold" transform="rotate(-19.8 145 90)">Panjang Lintasan (s)</text>
+            <text x="296" y="105" fill="#047857" font-size="12" font-weight="bold">Tinggi (h)</text>
+            <!-- Kotak Beban -->
+            <g transform="translate(135, 92) rotate(-19.8)">
+              <rect x="0" y="-26" width="38" height="26" rx="4" fill="#f59e0b" stroke="#b45309" stroke-width="2" />
+              <text x="12" y="-9" fill="#ffffff" font-size="11" font-weight="bold">w</text>
+              <line x1="42" y1="-13" x2="78" y2="-13" stroke="#dc2626" stroke-width="3" />
+              <polygon points="75,-18 85,-13 75,-8" fill="#dc2626" />
+              <text x="54" y="-20" fill="#dc2626" font-size="11" font-weight="bold">F</text>
+            </g>
+            <text x="45" y="164" fill="#475569" font-size="11" font-weight="bold">Contoh lain: Sekrup, tangga, pisau, kapak (baji)</text>
+          </svg>
+        </div>
+      </div>
+
+      <!-- SUB-MATERI D: RODA GIGI (GEAR) & RODA BERPOROS -->
+      <div id="mat-panel-rodagigi" class="mat-panel hidden bg-white rounded-3xl border border-slate-200 shadow-sm p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+        <div class="lg:col-span-7 space-y-4">
+          <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-indigo-100 text-indigo-800 text-xs font-extrabold">
+            PILAR 4 • RODA GIGI (GEAR) &amp; RODA BERPOROS
+          </div>
+          <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Mengatur Kecepatan Putar &amp; Torsi Mekanik</h2>
+          <p class="text-sm text-slate-600 leading-relaxed">
+            <strong>Roda Berporos</strong> (setir mobil, obeng, pedal sepeda) menghubungkan roda besar (<strong>R</strong>) dengan poros kecil (<strong>r</strong>). Sementara <strong>Roda Gigi (Gear)</strong> memindahkan gerak putar antargigi dengan arah berlawanan dan mengubah perbandingan kecepatan putar (RPM) serta torsi.
+          </p>
+
+          <div class="p-4 rounded-2xl bg-slate-900 text-white grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-indigo-400 font-bold">Roda Berporos</div>
+              <div class="text-base font-mono font-extrabold text-indigo-300 mt-0.5">KM = R<sub>roda</sub> / r<sub>poros</sub></div>
+            </div>
+            <div>
+              <div class="text-[11px] uppercase tracking-wider text-cyan-400 font-bold">Roda Gigi (Gear)</div>
+              <div class="text-base font-mono font-extrabold text-cyan-300 mt-0.5">KM = Z<sub>2</sub> / Z<sub>1</sub> = RPM<sub>1</sub> / RPM<sub>2</sub></div>
+            </div>
+          </div>
+
+          <!-- Mini Cek Pemahaman 4 -->
+          <div class="p-4 rounded-2xl bg-indigo-50 border border-indigo-200 space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-indigo-900">💡 Mini Cek Pemahaman (+20 XP)</span>
+              <span id="mq4-status" class="text-xs font-bold text-slate-500">Belum terjawab</span>
+            </div>
+            <p class="text-xs sm:text-sm font-semibold text-slate-800">
+              Saat mengayuh sepeda di jalan menanjak curam, pengendara sebaiknya memilih kombinasi gir depan kecil (Z₁) dan gir belakang besar (Z₂) karena...
+            </p>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <button onclick="checkMiniQuiz(4, true, this)" class="mq4-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold transition">
+                A. Keuntungan mekanis (torsi) menjadi besar sehingga kayuhan terasa ringan
+              </button>
+              <button onclick="checkMiniQuiz(4, false, this)" class="mq4-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold transition">
+                B. Putaran roda belakang menjadi jauh lebih cepat daripada kayuhan pedal
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 bg-indigo-50/70 rounded-2xl p-5 border border-indigo-100 text-center space-y-3">
+          <div class="bg-white rounded-2xl p-4 border border-indigo-100">
+            <div class="text-4xl mb-2">⚙️🔄⚙️</div>
+            <h3 class="text-sm font-extrabold text-slate-900">Aturan Arah Putar Gear</h3>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">
+              Dua roda gigi yang bersinggungan langsung selalu berputar <strong>berlawanan arah</strong>! Jika Gear 1 berputar searah jarum jam, maka Gear 2 berputar berlawanan arah jarum jam.
+            </p>
+            <button onclick="switchTab('simulasi'); switchLabSim('rodagigi');"
+              class="mt-3 inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition">
+              <i data-lucide="play" class="w-3.5 h-3.5"></i> Uji Putaran Gear di Simulasi
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: SIMULASI LAB VIRTUAL (4 SUB-LAB HTML5 CANVAS 60FPS)          -->
+    <!-- =================================================================== -->
+    <section id="tab-simulasi" class="tab-panel hidden space-y-5 animate-pop">
+      <!-- Switcher 4 Meja Praktikum -->
+      <div class="bg-white p-3 rounded-3xl border border-slate-200 shadow-sm flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+        <div class="flex items-center gap-2.5 px-2">
+          <div class="w-9 h-9 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+            <i data-lucide="sliders" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Meja Praktikum Virtual Pesawat Sederhana</h2>
+            <p class="text-xs text-slate-500">Pilih alat praktikum dan amati hukum fisika secara langsung</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+          <button onclick="switchLabSim('pengungkit')" id="lab-btn-pengungkit" class="lab-sub-btn px-3 py-2.5 rounded-2xl text-xs font-extrabold bg-sky-600 text-white shadow-sm transition">⚖️ 1. Pengungkit</button>
+          <button onclick="switchLabSim('katrol')" id="lab-btn-katrol" class="lab-sub-btn px-3 py-2.5 rounded-2xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">🏗️ 2. Katrol</button>
+          <button onclick="switchLabSim('bidang')" id="lab-btn-bidang" class="lab-sub-btn px-3 py-2.5 rounded-2xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">📐 3. Bidang Miring</button>
+          <button onclick="switchLabSim('rodagigi')" id="lab-btn-rodagigi" class="lab-sub-btn px-3 py-2.5 rounded-2xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">⚙️ 4. Roda Gigi</button>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- LAB 1: PENGUNGKIT (TUAS SEIMBANG)                               -->
+      <!-- =============================================================== -->
+      <div id="lab-panel-pengungkit" class="lab-panel grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700">Simulasi Keseimbangan Tuas (w · l<sub>b</sub> vs F · l<sub>k</sub>)</span>
+            <span id="lever-sim-status-badge" class="px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800">⚖️ SEIMBANG</span>
+          </div>
+          <div class="bg-slate-900 rounded-2xl overflow-hidden">
+            <canvas id="canvas-lever" class="sim-canvas h-[340px] sm:h-[380px]"></canvas>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 bg-slate-50 p-3 rounded-2xl border border-slate-100 text-xs">
+            <span class="text-slate-600">💡 Sesuaikan gaya kuasa <strong>F<sub>input</sub></strong> hingga sama dengan <strong>F<sub>ideal</sub></strong> untuk menyeimbangkan tuas!</span>
+            <button onclick="autoBalanceLever()" class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold transition">
+              ⚖️ Atur F ke Titik Seimbang
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-slate-900 text-white p-5 rounded-3xl shadow-lg space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-sky-400">Pembacaan Instrumen Pengungkit</div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Gaya Ideal Seimbang (F<sub>ideal</sub>)</div>
+                <div id="lever-out-fideal" class="text-xl font-mono font-extrabold text-amber-300 mt-0.5">250 N</div>
+              </div>
+              <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Keuntungan Mekanis (KM)</div>
+                <div id="lever-out-km" class="text-xl font-mono font-extrabold text-cyan-300 mt-0.5">2,00×</div>
+              </div>
+            </div>
+            <div class="bg-slate-800/70 p-3 rounded-2xl font-mono text-xs text-slate-200 border border-slate-700/70">
+              <div id="lever-out-torques">Momen Beban: 500 N·m | Momen Kuasa: 500 N·m</div>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>1. Berat Beban (w)</span>
+                <span id="lever-lbl-w" class="font-mono text-amber-700 bg-amber-100 px-2 py-0.5 rounded-lg">500 N</span>
+              </div>
+              <input type="range" id="sl-lever-w" min="100" max="1000" step="50" value="500" oninput="updateLeverParams()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>2. Lengan Beban (l<sub>b</sub>)</span>
+                <span id="lever-lbl-lb" class="font-mono text-sky-700 bg-sky-100 px-2 py-0.5 rounded-lg">1,0 m</span>
+              </div>
+              <input type="range" id="sl-lever-lb" min="0.5" max="2.5" step="0.25" value="1.0" oninput="updateLeverParams()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>3. Lengan Kuasa (l<sub>k</sub>)</span>
+                <span id="lever-lbl-lk" class="font-mono text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-lg">2,0 m</span>
+              </div>
+              <input type="range" id="sl-lever-lk" min="0.5" max="3.0" step="0.25" value="2.0" oninput="updateLeverParams()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>4. Gaya Kuasa Diberikan (F<sub>input</sub>)</span>
+                <span id="lever-lbl-f" class="font-mono text-rose-700 bg-rose-100 px-2 py-0.5 rounded-lg">250 N</span>
+              </div>
+              <input type="range" id="sl-lever-f" min="50" max="1000" step="25" value="250" oninput="updateLeverParams()" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- LAB 2: SISTEM KATROL                                            -->
+      <!-- =============================================================== -->
+      <div id="lab-panel-katrol" class="lab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-amber-700">Simulasi Katrol &amp; Kekekalan Usaha</span>
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setPulleyType(1, this)" class="pul-type-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-600 text-white">Tetap (KM=1)</button>
+              <button onclick="setPulleyType(2, this)" class="pul-type-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Bebas (KM=2)</button>
+              <button onclick="setPulleyType(3, this)" class="pul-type-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Takal (KM=3)</button>
+              <button onclick="setPulleyType(4, this)" class="pul-type-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-700">Takal (KM=4)</button>
+            </div>
+          </div>
+          <div class="bg-slate-900 rounded-2xl overflow-hidden">
+            <canvas id="canvas-pulley" class="sim-canvas h-[340px] sm:h-[380px]"></canvas>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 bg-amber-50 p-3 rounded-2xl border border-amber-200 text-xs">
+            <span class="font-semibold text-amber-950">Perhatikan: Makin besar KM, gaya F makin kecil, namun tali yang ditarik (s<sub>tarik</sub>) makin panjang!</span>
+            <button onclick="animatePulleyPull()" class="px-3.5 py-1.5 rounded-xl bg-amber-600 hover:bg-amber-700 text-white font-extrabold transition">
+              ⬆️ Tarik Tali Otomatis
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-slate-900 text-white p-5 rounded-3xl shadow-lg space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-amber-400">Dinamometer &amp; Pengukur Tali</div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Gaya Tarik (F = w / KM)</div>
+                <div id="pulley-out-f" class="text-xl font-mono font-extrabold text-emerald-400 mt-0.5">600 N</div>
+              </div>
+              <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Panjang Tali Ditarik (s)</div>
+                <div id="pulley-out-s" class="text-xl font-mono font-extrabold text-cyan-300 mt-0.5">1,00 m</div>
+              </div>
+            </div>
+            <div class="bg-slate-800/70 p-3 rounded-2xl font-mono text-xs text-slate-200 border border-slate-700/70">
+              <div id="pulley-out-work">Tinggi Beban h = 1,00 m | Usaha W = F·s = 600 J</div>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>1. Berat Beban (w)</span>
+                <span id="pulley-lbl-w" class="font-mono text-amber-700 bg-amber-100 px-2 py-0.5 rounded-lg">600 N</span>
+              </div>
+              <input type="range" id="sl-pulley-w" min="120" max="1200" step="60" value="600" oninput="updatePulleyParams()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>2. Tarik Tali (Persentase Angkat)</span>
+                <span id="pulley-lbl-pull" class="font-mono text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-lg">50% (h = 1,0 m)</span>
+              </div>
+              <input type="range" id="sl-pulley-pull" min="0" max="100" step="2" value="50" oninput="updatePulleyParams()" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- LAB 3: BIDANG MIRING                                            -->
+      <!-- =============================================================== -->
+      <div id="lab-panel-bidang" class="lab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-emerald-700">Simulasi Bidang Miring &amp; Vektor Gaya</span>
+            <span id="incline-angle-badge" class="px-3 py-1 rounded-full bg-emerald-100 text-emerald-800 font-mono text-xs font-extrabold">Sudut θ = 30,0°</span>
+          </div>
+          <div class="bg-slate-900 rounded-2xl overflow-hidden">
+            <canvas id="canvas-incline" class="sim-canvas h-[340px] sm:h-[380px]"></canvas>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 bg-emerald-50 p-3 rounded-2xl border border-emerald-200 text-xs">
+            <span class="font-semibold text-emerald-950">Uji dorong balok dari dasar menuju puncak bidang miring!</span>
+            <button onclick="triggerInclinePush()" class="px-4 py-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white font-extrabold transition">
+              🚀 Dorong Beban ke Atas
+            </button>
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-slate-900 text-white p-5 rounded-3xl shadow-lg space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-emerald-400">Analisis Gaya Bidang Miring</div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Gaya Dorong (F = w·h/s)</div>
+                <div id="incline-out-f" class="text-xl font-mono font-extrabold text-emerald-400 mt-0.5">200 N</div>
+              </div>
+              <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Keuntungan Mekanis (KM)</div>
+                <div id="incline-out-km" class="text-xl font-mono font-extrabold text-cyan-300 mt-0.5">2,00×</div>
+              </div>
+            </div>
+            <div class="bg-slate-800/70 p-3 rounded-2xl font-mono text-xs text-slate-200 border border-slate-700/70">
+              <div id="incline-out-work">Usaha W = F × s = w × h = 800 Joule</div>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>1. Panjang Lintasan Miring (s)</span>
+                <span id="incline-lbl-s" class="font-mono text-emerald-700 bg-emerald-100 px-2 py-0.5 rounded-lg">4,0 m</span>
+              </div>
+              <input type="range" id="sl-incline-s" min="2" max="10" step="0.5" value="4" oninput="updateInclineParams('s')" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>2. Tinggi Bidang Miring (h)</span>
+                <span id="incline-lbl-h" class="font-mono text-sky-700 bg-sky-100 px-2 py-0.5 rounded-lg">2,0 m</span>
+              </div>
+              <input type="range" id="sl-incline-h" min="1" max="5" step="0.5" value="2" oninput="updateInclineParams('h')" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>3. Berat Beban (w)</span>
+                <span id="incline-lbl-w" class="font-mono text-amber-700 bg-amber-100 px-2 py-0.5 rounded-lg">400 N</span>
+              </div>
+              <input type="range" id="sl-incline-w" min="100" max="800" step="50" value="400" oninput="updateInclineParams('w')" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- LAB 4: RODA GIGI (GEAR TRAIN)                                   -->
+      <!-- =============================================================== -->
+      <div id="lab-panel-rodagigi" class="lab-panel hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">Simulasi Transmisi Roda Gigi (Z₁ → Z₂)</span>
+            <div class="flex gap-1.5">
+              <button onclick="setGearPreset(12, 36, 60)" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-900 transition">⛰️ Mode Tanjakan (Torsi Besar)</button>
+              <button onclick="setGearPreset(32, 12, 60)" class="px-2.5 py-1 rounded-xl text-xs font-bold bg-cyan-100 hover:bg-cyan-200 text-cyan-900 transition">⚡ Mode Jalan Datar (Cepat)</button>
+            </div>
+          </div>
+          <div class="bg-slate-900 rounded-2xl overflow-hidden">
+            <canvas id="canvas-gear" class="sim-canvas h-[340px] sm:h-[380px]"></canvas>
+          </div>
+          <div class="mt-3 bg-indigo-50 p-3 rounded-2xl border border-indigo-100 text-xs text-indigo-950 font-semibold">
+            🔄 Amati arah putar: <strong>Gear Penggerak (Z₁)</strong> berputar searah jarum jam (CW), sedangkan <strong>Gear Digerakkan (Z₂)</strong> berputar berlawanan arah jarum jam (CCW)!
+          </div>
+        </div>
+
+        <div class="lg:col-span-5 space-y-4">
+          <div class="bg-slate-900 text-white p-5 rounded-3xl shadow-lg space-y-3">
+            <div class="text-xs font-bold uppercase tracking-wider text-indigo-400">Takometer &amp; Rasio Transmisi Gear</div>
+            <div class="grid grid-cols-2 gap-3">
+              <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Kecepatan Output (RPM₂)</div>
+                <div id="gear-out-rpm2" class="text-xl font-mono font-extrabold text-cyan-300 mt-0.5">30,0 RPM</div>
+              </div>
+              <div class="bg-slate-800 p-3 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Rasio KM / Torsi (Z₂ / Z₁)</div>
+                <div id="gear-out-km" class="text-xl font-mono font-extrabold text-amber-300 mt-0.5">2,00×</div>
+              </div>
+            </div>
+            <div class="bg-slate-800/70 p-3 rounded-2xl font-mono text-xs text-slate-200 border border-slate-700/70">
+              <div id="gear-out-torque">Jika Torsi Input = 10 N·m → Torsi Output = 20,0 N·m</div>
+            </div>
+          </div>
+
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>1. Jumlah Gigi Penggerak (Z₁)</span>
+                <span id="gear-lbl-z1" class="font-mono text-sky-700 bg-sky-100 px-2 py-0.5 rounded-lg">16 Gigi</span>
+              </div>
+              <input type="range" id="sl-gear-z1" min="8" max="32" step="2" value="16" oninput="updateGearParams()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>2. Jumlah Gigi Digerakkan (Z₂)</span>
+                <span id="gear-lbl-z2" class="font-mono text-indigo-700 bg-indigo-100 px-2 py-0.5 rounded-lg">32 Gigi</span>
+              </div>
+              <input type="range" id="sl-gear-z2" min="8" max="40" step="2" value="32" oninput="updateGearParams()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between text-xs font-extrabold mb-1">
+                <span>3. Kecepatan Putar Input (RPM₁)</span>
+                <span id="gear-lbl-rpm1" class="font-mono text-rose-700 bg-rose-100 px-2 py-0.5 rounded-lg">60 RPM</span>
+              </div>
+              <input type="range" id="sl-gear-rpm1" min="10" max="120" step="5" value="60" oninput="updateGearParams()" class="w-full" />
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: TANTANGAN HITUNG DINAMIS (GENERATOR SOAL OTOMATIS)           -->
+    <!-- =================================================================== -->
+    <section id="tab-tantangan" class="tab-panel hidden space-y-6 animate-pop">
+      <div class="max-w-3xl mx-auto space-y-5">
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Generator Soal Otomatis</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Tantangan Hitung Pesawat Sederhana (+50 XP)</h2>
+            </div>
+            <div class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3.5 py-1.5 rounded-2xl">
+              <span class="text-xs font-bold text-emerald-800">Terpecahkan:</span>
+              <span id="challenge-solved-count" class="font-mono font-extrabold text-sm text-emerald-700">0</span>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setChallengeTopic('all', this)" class="topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">Semua Topik</button>
+              <button onclick="setChallengeTopic('pengungkit', this)" class="topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Pengungkit</button>
+              <button onclick="setChallengeTopic('katrol', this)" class="topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Katrol</button>
+              <button onclick="setChallengeTopic('bidang', this)" class="topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Bidang Miring</button>
+              <button onclick="setChallengeTopic('rodagigi', this)" class="topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Roda Gigi &amp; Poros</button>
+            </div>
+            <button onclick="generateMathChallenge()"
+              class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Soal Baru
+            </button>
+          </div>
+        </div>
+
+        <div class="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+          <div class="flex items-center justify-between">
+            <span id="challenge-badge-topic" class="px-3 py-1 rounded-xl bg-sky-100 text-sky-800 text-xs font-extrabold">Pengungkit</span>
+            <span class="text-xs font-mono text-slate-400">Toleransi pembulatan ±0,1</span>
+          </div>
+
+          <p id="challenge-question-text" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
+            Memuat soal...
+          </p>
+
+          <form onsubmit="checkChallengeAnswer(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Jawaban Numerik Kamu:</label>
+              <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                  <input type="number" step="any" id="challenge-answer-input" required placeholder="Ketik angka hasil perhitungan..."
+                    class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 outline-none font-mono text-base font-bold transition" />
+                  <span id="challenge-unit-label" class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-lg">N</span>
+                </div>
+                <button type="submit"
+                  class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-extrabold text-sm shadow-md transition">
+                  Periksa Jawaban
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <div class="flex items-center justify-between pt-1">
+            <button type="button" onclick="toggleChallengeHint()"
+              class="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-3.5 py-2 rounded-xl border border-amber-200 transition">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i> Lihat Petunjuk Langkah
+            </button>
+          </div>
+
+          <div id="challenge-hint-box" class="hidden p-4 rounded-2xl bg-amber-50 border border-amber-200 text-xs sm:text-sm text-amber-950 space-y-1">
+            <div class="font-extrabold text-amber-800">💡 Petunjuk Langkah:</div>
+            <div id="challenge-hint-text"></div>
+          </div>
+
+          <div id="challenge-feedback-box" class="hidden p-5 rounded-2xl border space-y-2 animate-pop">
+            <div id="challenge-feedback-title" class="font-extrabold text-base"></div>
+            <div id="challenge-solution-steps" class="text-xs sm:text-sm font-mono bg-white/85 p-3.5 rounded-xl border border-slate-200 whitespace-pre-line leading-relaxed text-slate-800"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: EVALUASI AKHIR (10 SOAL) & RAPOR DIGITAL (GOOGLE SHEETS)     -->
+    <!-- =================================================================== -->
+    <section id="tab-evaluasi" class="tab-panel hidden space-y-6 animate-pop">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Kuis Evaluasi 10 Soal -->
+        <div class="lg:col-span-7 bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm">
+          <div id="quiz-start-screen" class="text-center py-6 space-y-5">
+            <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center mx-auto shadow-lg text-3xl">
+              🏆
+            </div>
+            <div class="space-y-2 max-w-md mx-auto">
+              <h2 class="text-2xl font-extrabold text-slate-900">Evaluasi Akhir: Pesawat Sederhana</h2>
+              <p class="text-sm text-slate-600">
+                Uji pemahamanmu melalui <strong>10 soal pilihan ganda</strong> (HOTS, konsep, dan hitungan). Kamu dibekali <strong>3 nyawa ❤️</strong> dan waktu <strong>45 detik</strong> per soal!
+              </p>
+            </div>
+            <div class="flex flex-wrap justify-center gap-3 text-xs font-bold text-slate-700">
+              <span class="px-3 py-1.5 rounded-xl bg-slate-100">📝 10 Soal Komprehensif</span>
+              <span class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700">❤️❤️❤️ 3 Nyawa</span>
+              <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700">⚡ Hingga +200 XP</span>
+            </div>
+            <button onclick="startEvaluationQuiz()"
+              class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-lg shadow-sky-500/25 transition">
+              Mulai Evaluasi Sekarang
+            </button>
+          </div>
+
+          <div id="quiz-active-screen" class="hidden space-y-5">
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <span id="quiz-progress-label" class="px-3 py-1 rounded-xl bg-indigo-100 text-indigo-800 text-xs font-extrabold">Soal 1 / 10</span>
+              <div class="flex items-center gap-3">
+                <div id="quiz-lives-display" class="text-base tracking-widest">❤️❤️❤️</div>
+                <div class="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-100 text-amber-900 font-mono font-extrabold text-xs">
+                  <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                  <span id="quiz-timer-display">45s</span>
+                </div>
+              </div>
+            </div>
+
+            <h3 id="quiz-question-text" class="text-base sm:text-lg font-extrabold text-slate-900 leading-relaxed"></h3>
+            <div id="quiz-options-container" class="space-y-2.5"></div>
+            <div id="quiz-instant-feedback" class="hidden p-4 rounded-2xl text-xs sm:text-sm font-semibold"></div>
+
+            <div class="flex justify-end pt-2">
+              <button id="btn-next-quiz" onclick="nextQuizQuestion()" class="hidden px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">
+                Soal Berikutnya →
+              </button>
+            </div>
+          </div>
+
+          <div id="quiz-end-screen" class="hidden text-center py-6 space-y-4">
+            <div id="quiz-end-emoji" class="text-5xl">🎉</div>
+            <h3 id="quiz-end-title" class="text-2xl font-extrabold text-slate-900">Evaluasi Selesai!</h3>
+            <p id="quiz-end-subtitle" class="text-sm text-slate-600 max-w-md mx-auto"></p>
+            <div class="inline-flex items-center gap-4 px-6 py-3 rounded-2xl bg-sky-50 border border-sky-200">
+              <div>
+                <div class="text-[11px] font-bold uppercase text-slate-500">Skor Akhir</div>
+                <div id="quiz-final-score-big" class="text-3xl font-mono font-extrabold text-sky-700">100</div>
+              </div>
+              <div class="h-8 w-px bg-sky-200"></div>
+              <div>
+                <div class="text-[11px] font-bold uppercase text-slate-500">Rincian Benar</div>
+                <div id="quiz-final-correct" class="text-xl font-mono font-extrabold text-emerald-600">10 / 10</div>
+              </div>
+            </div>
+            <div>
+              <button onclick="startEvaluationQuiz()"
+                class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
+                🔄 Ulangi Evaluasi
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Rapor Digital & Integrasi Google Apps Script -->
+        <div class="lg:col-span-5 space-y-4">
+          <div id="printable-report" class="bg-white p-6 rounded-3xl border-2 border-sky-200 shadow-md space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2.5">
+                <span id="report-avatar" class="text-3xl">⚙️</span>
+                <div>
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">Rapor Hasil Belajar Digital</div>
+                  <h3 id="report-name" class="text-base font-extrabold text-slate-900">Siswa Tamu</h3>
+                  <p id="report-class" class="text-xs text-slate-500 font-semibold">Kelas VIII-A • Pesawat Sederhana</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 font-mono text-xs font-extrabold" id="report-level">Lv.1</span>
+            </div>
+
+            <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+              <div class="p-2.5 rounded-2xl bg-sky-50 border border-sky-100">
+                <div class="text-[10px] font-bold text-slate-500">Skor Kuis</div>
+                <div id="report-score" class="text-lg font-mono font-extrabold text-sky-700 mt-0.5">-</div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-amber-50 border border-amber-100">
+                <div class="text-[10px] font-bold text-slate-500">Predikat</div>
+                <div id="report-grade" class="text-lg font-mono font-extrabold text-amber-700 mt-0.5">-</div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-indigo-50 border border-indigo-100">
+                <div class="text-[10px] font-bold text-slate-500">Total XP</div>
+                <div id="report-xp" class="text-lg font-mono font-extrabold text-indigo-700 mt-0.5">0</div>
+              </div>
+              <div class="p-2.5 rounded-2xl bg-emerald-50 border border-emerald-100">
+                <div class="text-[10px] font-bold text-slate-500">Hitung</div>
+                <div id="report-challenges" class="text-lg font-mono font-extrabold text-emerald-700 mt-0.5">0</div>
+              </div>
+            </div>
+
+            <div class="text-xs text-slate-600 bg-slate-50 px-3 py-2 rounded-xl border border-slate-100 flex justify-between">
+              <span>Rincian Evaluasi Terakhir:</span>
+              <span id="report-detail-correct" class="font-mono font-bold text-slate-800">Belum dikerjakan</span>
+            </div>
+
+            <div>
+              <div class="text-xs font-extrabold text-slate-700 mb-2">Lencana yang Diperoleh:</div>
+              <div id="report-badges-list" class="flex flex-wrap gap-1.5">
+                <span class="text-xs text-slate-400 italic">Belum ada lencana terbuka</span>
+              </div>
+            </div>
+
+            <!-- Kolom Input URL Web App Google Apps Script -->
+            <div class="no-print pt-2 border-t border-slate-100 space-y-2">
+              <div class="flex items-center justify-between">
+                <label class="text-xs font-extrabold text-slate-700">URL Web App Google Apps Script:</label>
+                <button type="button" onclick="toggleGasCodeModal(true)" class="text-[11px] font-bold text-indigo-600 hover:text-indigo-800 underline">
+                  Lihat Kode Google Apps Script (Untuk Guru)
+                </button>
+              </div>
+              <input type="url" id="gas-webapp-url" placeholder="https://script.google.com/macros/s/.../exec"
+                class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:border-sky-500 outline-none" />
+            </div>
+
+            <!-- Tombol Aksi Rapor -->
+            <div class="no-print space-y-2.5 pt-1">
+              <button id="btn-send-gas" onclick="sendReportToGoogleSheets()"
+                class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                Kirim Nilai ke Google Sheets
+              </button>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="downloadReportJSON()"
+                  class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh Rapor (JSON)
+                </button>
+                <button onclick="window.print()"
+                  class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak Rapor
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mt-auto border-t border-slate-200/80 bg-white/75 py-4 px-4 text-center text-xs text-slate-500">
+    SciLab SMP • Media Pembelajaran Interaktif IPA Kelas VIII (Pesawat Sederhana: Pengungkit, Katrol, Bidang Miring, &amp; Roda Gigi)
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA JAVASCRIPT LENGKAP                                             -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. STATE GLOBAL, LEVEL TITLE & SISTEM GAMIFIKASI
+    // =========================================================================
+    const AVATARS = ['⚙️', '🏗️', '🔧', '🚀', '🔬', '🧠', '🦾', '⚡', '🛠️', '🏆', '🦊', '🤖'];
+
+    const LEVEL_TITLES = [
+      'Magang Mekanik',
+      'Teknisi Muda',
+      'Insinyur Mekanik',
+      'Master Pesawat Sederhana'
+    ];
+
+    const BADGE_DEFINITIONS = [
+      { id: 'first_concept', icon: '🧭', title: 'Penjelajah Mekanik', desc: 'Menjawab benar 1 Mini Cek Pemahaman pada Eksplorasi Materi.' },
+      { id: 'all_concepts', icon: '📚', title: 'Master 4 Pilar Teori', desc: 'Menyelesaikan seluruh 4 Mini Cek Pemahaman materi.' },
+      { id: 'lab_explorer', icon: '🔬', title: 'Peneliti Lab Virtual', desc: 'Mencoba keempat simulasi (Pengungkit, Katrol, Bidang Miring, Roda Gigi).' },
+      { id: 'lever_pro', icon: '⚖️', title: 'Ahli Keseimbangan Tuas', desc: 'Menyeimbangkan tuas dengan sempurna di Lab Pengungkit.' },
+      { id: 'math_master', icon: '🧮', title: 'Jagoan Hitung Mekanik', desc: 'Memecahkan minimal 3 soal pada Tantangan Hitung.' },
+      { id: 'eval_champion', icon: '🏆', title: 'Juara Evaluasi IPA', desc: 'Lulus kuis evaluasi akhir dengan skor minimal 80.' }
+    ];
+
+    let appState = {
+      name: '',
+      studentClass: 'VIII-A',
+      avatar: '⚙️',
+      xp: 0,
+      streak: 0,
+      badges: [],
+      miniQuizzesSolved: { 1: false, 2: false, 3: false, 4: false },
+      labsVisited: { pengungkit: true, katrol: false, bidang: false, rodagigi: false },
+      challengesSolved: 0,
+      quizHighScore: null,
+      quizLastCorrect: null
+    };
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem('scilab_pesawat_sederhana_v1');
+        if (saved) appState = { ...appState, ...JSON.parse(saved) };
+      } catch (e) {}
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('scilab_pesawat_sederhana_v1', JSON.stringify(appState));
+      } catch (e) {}
+      updateGamificationHUD();
+    }
+
+    function getLevelInfo(xp) {
+      const levelNum = Math.min(4, Math.floor(xp / 120) + 1);
+      const title = LEVEL_TITLES[levelNum - 1] || LEVEL_TITLES[3];
+      const progress = levelNum === 4 ? 100 : Math.round(((xp % 120) / 120) * 100);
+      return { levelNum, title, progress };
+    }
+
+    function getGradePredicate(score) {
+      if (score === null) return '-';
+      if (score >= 90) return 'A (Sangat Baik)';
+      if (score >= 80) return 'B (Baik)';
+      if (score >= 70) return 'C (Cukup)';
+      return 'D (Perlu Bimbingan)';
+    }
+
+    function addXP(amount, reason) {
+      const oldLv = getLevelInfo(appState.xp).levelNum;
+      appState.xp += amount;
+      const newInfo = getLevelInfo(appState.xp);
+
+      showToast(`+${amount} XP! ${reason}`, 'xp');
+      if (newInfo.levelNum > oldLv) {
+        setTimeout(() => {
+          showToast(`🎉 Naik ke Level ${newInfo.levelNum}: ${newInfo.title}!`, 'level');
+        }, 450);
+      }
+      saveState();
+    }
+
+    function unlockBadge(badgeId) {
+      if (appState.badges.includes(badgeId)) return;
+      const b = BADGE_DEFINITIONS.find(x => x.id === badgeId);
+      if (!b) return;
+      appState.badges.push(badgeId);
+      showToast(`🏅 Lencana Terbuka: ${b.icon} ${b.title}!`, 'badge');
+      saveState();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        xp: 'bg-indigo-900 text-white border-indigo-500',
+        level: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-300',
+        badge: 'bg-slate-900 text-amber-300 border-amber-400',
+        success: 'bg-emerald-800 text-white border-emerald-400',
+        error: 'bg-rose-800 text-white border-rose-400',
+        info: 'bg-sky-900 text-white border-sky-400'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold animate-pop ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    function updateGamificationHUD() {
+      const lv = getLevelInfo(appState.xp);
+      document.getElementById('hud-level').textContent = `Lv.${lv.levelNum} ${lv.title}`;
+      document.getElementById('hud-xp').textContent = `${appState.xp} XP`;
+      document.getElementById('hud-xp-bar').style.width = `${lv.progress}%`;
+      document.getElementById('hud-streak').textContent = appState.streak;
+      document.getElementById('hud-badge-count').textContent = `${appState.badges.length}/${BADGE_DEFINITIONS.length}`;
+
+      document.getElementById('hud-avatar').textContent = appState.avatar;
+      document.getElementById('hud-name').textContent = appState.name || 'Siswa Tamu';
+      document.getElementById('hud-class').textContent = appState.studentClass;
+
+      // Rapor
+      document.getElementById('report-avatar').textContent = appState.avatar;
+      document.getElementById('report-name').textContent = appState.name || 'Siswa Tamu';
+      document.getElementById('report-class').textContent = `Kelas ${appState.studentClass} • Pesawat Sederhana`;
+      document.getElementById('report-level').textContent = `Lv.${lv.levelNum}`;
+      document.getElementById('report-score').textContent = appState.quizHighScore !== null ? appState.quizHighScore : '-';
+      document.getElementById('report-grade').textContent = appState.quizHighScore !== null ? getGradePredicate(appState.quizHighScore).split(' ')[0] : '-';
+      document.getElementById('report-xp').textContent = appState.xp;
+      document.getElementById('report-challenges').textContent = appState.challengesSolved;
+      document.getElementById('challenge-solved-count').textContent = appState.challengesSolved;
+
+      if (appState.quizLastCorrect !== null) {
+        document.getElementById('report-detail-correct').textContent =
+          `${appState.quizLastCorrect} Benar / ${10 - appState.quizLastCorrect} Salah (${getGradePredicate(appState.quizHighScore)})`;
+      }
+
+      const badgeListEl = document.getElementById('report-badges-list');
+      if (appState.badges.length === 0) {
+        badgeListEl.innerHTML = `<span class="text-xs text-slate-400 italic">Belum ada lencana terbuka</span>`;
+      } else {
+        badgeListEl.innerHTML = appState.badges.map(id => {
+          const b = BADGE_DEFINITIONS.find(item => item.id === id);
+          return b ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">${b.icon} ${b.title}</span>` : '';
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 2. MODAL PROFIL, BADGES & KODE GOOGLE APPS SCRIPT
+    // =========================================================================
+    let selectedAvatarTemp = '⚙️';
+
+    function renderAvatarSelector() {
+      const grid = document.getElementById('avatar-selector');
+      grid.innerHTML = AVATARS.map(av => `
+        <button type="button" onclick="selectAvatar('${av}')"
+          class="text-2xl p-2 rounded-2xl border-2 transition ${av === selectedAvatarTemp ? 'border-sky-600 bg-sky-50 scale-105' : 'border-slate-100 hover:border-slate-300'}">
+          ${av}
+        </button>
+      `).join('');
+    }
+
+    function selectAvatar(av) {
+      selectedAvatarTemp = av;
+      renderAvatarSelector();
+    }
+
+    function toggleProfileModal(show) {
+      const modal = document.getElementById('profile-modal');
+      if (show) {
+        document.getElementById('input-student-name').value = appState.name || '';
+        document.getElementById('input-student-class').value = appState.studentClass || 'VIII-A';
+        selectedAvatarTemp = appState.avatar || '⚙️';
+        renderAvatarSelector();
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function saveStudentProfile(e) {
+      e.preventDefault();
+      const nameVal = document.getElementById('input-student-name').value.trim();
+      if (!nameVal) return;
+      appState.name = nameVal;
+      appState.studentClass = document.getElementById('input-student-class').value;
+      appState.avatar = selectedAvatarTemp;
+      saveState();
+      toggleProfileModal(false);
+      showToast(`Selamat bereksplorasi, ${appState.name}!`, 'success');
+    }
+
+    function toggleBadgesModal(show) {
+      const modal = document.getElementById('badges-modal');
+      if (show) {
+        document.getElementById('badges-grid').innerHTML = BADGE_DEFINITIONS.map(b => {
+          const unlocked = appState.badges.includes(b.id);
+          return `
+            <div class="p-3.5 rounded-2xl border flex items-start gap-3 ${unlocked ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50 border-slate-200 opacity-60'}">
+              <div class="text-3xl ${unlocked ? '' : 'grayscale'}">${b.icon}</div>
+              <div>
+                <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                  ${b.title}
+                  ${unlocked ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Diraih</span>' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">Terkunci</span>'}
+                </div>
+                <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">${b.desc}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function toggleGasCodeModal(show) {
+      document.getElementById('gas-code-modal').classList.toggle('hidden', !show);
+    }
+
+    function copyGasScriptCode() {
+      const codeText = document.getElementById('gas-script-code').textContent;
+      const textarea = document.createElement('textarea');
+      textarea.value = codeText;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      textarea.remove();
+      showToast('📋 Kode Google Apps Script berhasil disalin!', 'success');
+    }
+
+    // =========================================================================
+    // 3. NAVIGASI TAB UTAMA & SUB-MATERI
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border bg-white text-slate-600 border-slate-200 hover:bg-sky-50 hover:text-sky-700';
+      });
+      document.getElementById(`tab-btn-${tabName}`).className =
+        'tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border bg-gradient-to-r from-sky-600 to-indigo-600 text-white border-transparent shadow-md shadow-sky-500/20';
+
+      if (tabName === 'simulasi') resizeAllCanvases();
+    }
+
+    function switchMateriSub(sub) {
+      document.querySelectorAll('.mat-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`mat-panel-${sub}`).classList.remove('hidden');
+
+      document.querySelectorAll('.mat-nav-btn').forEach(b => {
+        b.className = 'mat-nav-btn px-3.5 py-2.5 rounded-2xl text-xs font-extrabold bg-white/15 hover:bg-white/25 text-white transition';
+      });
+      document.getElementById(`mat-nav-${sub}`).className =
+        'mat-nav-btn px-3.5 py-2.5 rounded-2xl text-xs font-extrabold bg-white text-sky-900 shadow-md transition';
+    }
+
+    // =========================================================================
+    // 4. INTERAKTIVITAS TAB 1 (DIAGRAM TUAS I/II/III, KATROL & MINI QUIZ)
+    // =========================================================================
+    function setLeverClass(cls) {
+      [1, 2, 3].forEach(c => {
+        document.getElementById(`lever-cls-${c}`).className = c === cls
+          ? 'lever-cls-btn py-2.5 px-2 rounded-xl text-xs font-extrabold bg-indigo-600 text-white shadow-sm transition'
+          : 'lever-cls-btn py-2.5 px-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200 transition';
+      });
+
+      const svg = document.getElementById('lever-diagram-svg');
+      const desc = document.getElementById('lever-class-desc');
+
+      if (cls === 1) {
+        svg.innerHTML = `
+          <line x1="40" y1="85" x2="340" y2="85" stroke="#334155" stroke-width="6" stroke-linecap="round" />
+          <polygon points="190,88 172,122 208,122" fill="#0284c7" />
+          <text x="185" y="138" fill="#0369a1" font-size="12" font-weight="bold">T (Tumpu)</text>
+          <rect x="52" y="45" width="44" height="36" rx="6" fill="#f59e0b" />
+          <text x="68" y="68" fill="#fff" font-size="13" font-weight="bold">B</text>
+          <line x1="315" y1="38" x2="315" y2="78" stroke="#ef4444" stroke-width="4" />
+          <polygon points="308,74 322,74 315,85" fill="#ef4444" />
+          <text x="308" y="30" fill="#dc2626" font-size="13" font-weight="bold">K</text>
+        `;
+        desc.innerHTML = '<strong>Tuas Jenis I (B — T — K):</strong> Titik Tumpu berada di antara Beban dan Kuasa. Contoh: <em>Gunting, jungkat-jungkit, linggis, tang, palu pencabut paku</em>.';
+      } else if (cls === 2) {
+        svg.innerHTML = `
+          <line x1="40" y1="85" x2="340" y2="85" stroke="#334155" stroke-width="6" stroke-linecap="round" />
+          <polygon points="60,88 42,122 78,122" fill="#0284c7" />
+          <text x="55" y="138" fill="#0369a1" font-size="12" font-weight="bold">T</text>
+          <rect x="168" y="45" width="44" height="36" rx="6" fill="#f59e0b" />
+          <text x="184" y="68" fill="#fff" font-size="13" font-weight="bold">B (Beban)</text>
+          <line x1="320" y1="80" x2="320" y2="38" stroke="#ef4444" stroke-width="4" />
+          <polygon points="313,42 327,42 320,30" fill="#ef4444" />
+          <text x="313" y="23" fill="#dc2626" font-size="13" font-weight="bold">K</text>
+        `;
+        desc.innerHTML = '<strong>Tuas Jenis II (T — B — K):</strong> Titik Beban berada di antara Titik Tumpu dan Kuasa (selalu memiliki KM > 1). Contoh: <em>Gerobak dorong satu roda, pemecah kemiri, pembuka tutup botol</em>.';
+      } else {
+        svg.innerHTML = `
+          <line x1="40" y1="85" x2="340" y2="85" stroke="#334155" stroke-width="6" stroke-linecap="round" />
+          <polygon points="60,88 42,122 78,122" fill="#0284c7" />
+          <text x="55" y="138" fill="#0369a1" font-size="12" font-weight="bold">T</text>
+          <line x1="190" y1="80" x2="190" y2="38" stroke="#ef4444" stroke-width="4" />
+          <polygon points="183,42 197,42 190,30" fill="#ef4444" />
+          <text x="172" y="23" fill="#dc2626" font-size="13" font-weight="bold">K (Kuasa)</text>
+          <rect x="292" y="45" width="44" height="36" rx="6" fill="#f59e0b" />
+          <text x="308" y="68" fill="#fff" font-size="13" font-weight="bold">B</text>
+        `;
+        desc.innerHTML = '<strong>Tuas Jenis III (T — K — B):</strong> Titik Kuasa berada di antara Titik Tumpu dan Beban. Contoh: <em>Pinset, penjepit roti/es, sekop, alat pancing, lengan bawah manusia</em>.';
+      }
+    }
+
+    function setPulleyPreview(type) {
+      ['tetap', 'bebas', 'takal'].forEach(t => {
+        document.getElementById(`pul-prev-${t}`).className = t === type
+          ? 'pul-prev-btn py-2.5 px-2 rounded-xl text-xs font-extrabold bg-amber-600 text-white shadow-sm'
+          : 'pul-prev-btn py-2.5 px-2 rounded-xl text-xs font-extrabold bg-white text-slate-700 border border-slate-200';
+      });
+      const svg = document.getElementById('pulley-diagram-svg');
+      const desc = document.getElementById('pulley-preview-desc');
+
+      if (type === 'tetap') {
+        svg.innerHTML = `
+          <rect x="110" y="10" width="140" height="10" rx="4" fill="#475569" />
+          <line x1="180" y1="20" x2="180" y2="55" stroke="#475569" stroke-width="4" />
+          <circle cx="180" cy="55" r="22" fill="#e2e8f0" stroke="#0284c7" stroke-width="4" />
+          <line x1="158" y1="55" x2="158" y2="115" stroke="#d97706" stroke-width="3" />
+          <line x1="202" y1="55" x2="202" y2="125" stroke="#d97706" stroke-width="3" />
+          <rect x="140" y="115" width="36" height="30" rx="5" fill="#f59e0b" />
+          <text x="152" y="135" fill="#fff" font-size="11" font-weight="bold">w</text>
+          <polygon points="196,122 208,122 202,134" fill="#ef4444" />
+          <text x="212" y="128" fill="#dc2626" font-size="11" font-weight="bold">F = w</text>
+        `;
+        desc.innerHTML = '<strong>Katrol Tetap (KM = 1):</strong> Posisi katrol tetap pada penyangga. Hanya mengubah arah gaya menjadi ke bawah agar lebih mudah ditarik (F = w).';
+      } else if (type === 'bebas') {
+        svg.innerHTML = `
+          <rect x="110" y="10" width="140" height="10" rx="4" fill="#475569" />
+          <line x1="158" y1="20" x2="158" y2="85" stroke="#d97706" stroke-width="3" />
+          <line x1="202" y1="32" x2="202" y2="85" stroke="#d97706" stroke-width="3" />
+          <polygon points="196,35 208,35 202,23" fill="#ef4444" />
+          <text x="212" y="36" fill="#dc2626" font-size="11" font-weight="bold">F = ½ w</text>
+          <circle cx="180" cy="85" r="22" fill="#e2e8f0" stroke="#0284c7" stroke-width="4" />
+          <rect x="162" y="115" width="36" height="30" rx="5" fill="#f59e0b" />
+          <text x="174" y="135" fill="#fff" font-size="11" font-weight="bold">w</text>
+        `;
+        desc.innerHTML = '<strong>Katrol Bebas (KM = 2):</strong> Katrol ikut bergerak naik bersama beban dan ditopang oleh 2 penggal tali sehingga F = ½ w.';
+      } else {
+        svg.innerHTML = `
+          <rect x="110" y="10" width="140" height="10" rx="4" fill="#475569" />
+          <circle cx="180" cy="42" r="18" fill="#e2e8f0" stroke="#0284c7" stroke-width="3" />
+          <circle cx="180" cy="92" r="18" fill="#e2e8f0" stroke="#0284c7" stroke-width="3" />
+          <line x1="164" y1="42" x2="164" y2="92" stroke="#d97706" stroke-width="2.5" />
+          <line x1="174" y1="42" x2="174" y2="92" stroke="#d97706" stroke-width="2.5" />
+          <line x1="186" y1="42" x2="186" y2="92" stroke="#d97706" stroke-width="2.5" />
+          <line x1="196" y1="42" x2="196" y2="92" stroke="#d97706" stroke-width="2.5" />
+          <line x1="212" y1="42" x2="212" y2="115" stroke="#ef4444" stroke-width="3" />
+          <text x="218" y="95" fill="#dc2626" font-size="11" font-weight="bold">F = ¼ w</text>
+          <rect x="162" y="118" width="36" height="28" rx="5" fill="#f59e0b" />
+          <text x="174" y="136" fill="#fff" font-size="11" font-weight="bold">w</text>
+        `;
+        desc.innerHTML = '<strong>Katrol Majemuk / Takal (KM = 4):</strong> Gabungan katrol tetap dan katrol bebas dengan 4 tali penopang beban sehingga gaya tarik hanya F = ¼ w.';
+      }
+    }
+
+    function checkMiniQuiz(num, isCorrect, btnEl) {
+      const statusEl = document.getElementById(`mq${num}-status`);
+      document.querySelectorAll(`.mq${num}-btn`).forEach(b => {
+        b.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'ring-rose-500', 'bg-rose-50');
+      });
+
+      if (isCorrect) {
+        btnEl.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50');
+        statusEl.textContent = '✅ Tepat (+20 XP)';
+        statusEl.className = 'text-xs font-extrabold text-emerald-600';
+
+        if (!appState.miniQuizzesSolved[num]) {
+          appState.miniQuizzesSolved[num] = true;
+          appState.streak += 1;
+          addXP(20, `Mini Cek Pemahaman Materi ${num}`);
+          unlockBadge('first_concept');
+
+          if ([1, 2, 3, 4].every(k => appState.miniQuizzesSolved[k])) {
+            unlockBadge('all_concepts');
+          }
+        }
+      } else {
+        btnEl.classList.add('ring-2', 'ring-rose-500', 'bg-rose-50');
+        statusEl.textContent = '❌ Coba lagi!';
+        statusEl.className = 'text-xs font-extrabold text-rose-600';
+        appState.streak = 0;
+        saveState();
+      }
+    }
+
+    function restoreMiniQuizzesUI() {
+      [1, 2, 3, 4].forEach(num => {
+        if (appState.miniQuizzesSolved[num]) {
+          const el = document.getElementById(`mq${num}-status`);
+          if (el) {
+            el.textContent = '✅ Selesai (+20 XP)';
+            el.className = 'text-xs font-extrabold text-emerald-600';
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // 5. SIMULASI LAB VIRTUAL (4 CANVAS INTERAKTIF 60FPS)
+    // =========================================================================
+    let activeLab = 'pengungkit';
+
+    // State Lab 1: Pengungkit
+    const leverState = {
+      w: 500, lb: 1.0, lk: 2.0, fInput: 250,
+      currentAngle: 0, targetAngle: 0
+    };
+
+    // State Lab 2: Katrol
+    const pulleyState = {
+      km: 1, w: 600, pullPercent: 50,
+      wheelAngle: 0, autoPulling: false
+    };
+
+    // State Lab 3: Bidang Miring
+    const inclineState = {
+      s: 4.0, h: 2.0, w: 400,
+      blockPos: 0.15, pushing: false
+    };
+
+    // State Lab 4: Roda Gigi
+    const gearState = {
+      z1: 16, z2: 32, rpm1: 60,
+      angle1: 0, angle2: 0
+    };
+
+    function switchLabSim(lab) {
+      activeLab = lab;
+      document.querySelectorAll('.lab-panel').forEach(p => p.classList.add('hidden'));
+      document.getElementById(`lab-panel-${lab}`).classList.remove('hidden');
+
+      document.querySelectorAll('.lab-sub-btn').forEach(b => {
+        b.className = 'lab-sub-btn px-3 py-2.5 rounded-2xl text-xs font-extrabold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      document.getElementById(`lab-btn-${lab}`).className =
+        'lab-sub-btn px-3 py-2.5 rounded-2xl text-xs font-extrabold bg-sky-600 text-white shadow-sm transition';
+
+      appState.labsVisited[lab] = true;
+      if (Object.values(appState.labsVisited).every(Boolean)) {
+        unlockBadge('lab_explorer');
+      }
+      saveState();
+      resizeAllCanvases();
+    }
+
+    // --- Logika Lab 1: Pengungkit ---
+    function updateLeverParams() {
+      leverState.w = parseFloat(document.getElementById('sl-lever-w').value);
+      leverState.lb = parseFloat(document.getElementById('sl-lever-lb').value);
+      leverState.lk = parseFloat(document.getElementById('sl-lever-lk').value);
+      leverState.fInput = parseFloat(document.getElementById('sl-lever-f').value);
+
+      document.getElementById('lever-lbl-w').textContent = `${leverState.w} N`;
+      document.getElementById('lever-lbl-lb').textContent = `${leverState.lb.toFixed(2).replace('.', ',')} m`;
+      document.getElementById('lever-lbl-lk').textContent = `${leverState.lk.toFixed(2).replace('.', ',')} m`;
+      document.getElementById('lever-lbl-f').textContent = `${leverState.fInput} N`;
+
+      const torqueB = leverState.w * leverState.lb;
+      const torqueK = leverState.fInput * leverState.lk;
+      const fIdeal = torqueB / leverState.lk;
+      const km = leverState.lk / leverState.lb;
+
+      document.getElementById('lever-out-fideal').textContent = `${fIdeal.toFixed(1).replace('.', ',')} N`;
+      document.getElementById('lever-out-km').textContent = `${km.toFixed(2).replace('.', ',')}×`;
+      document.getElementById('lever-out-torques').textContent =
+        `Momen Beban: ${torqueB.toFixed(0)} N·m | Momen Kuasa: ${torqueK.toFixed(0)} N·m`;
+
+      const badge = document.getElementById('lever-sim-status-badge');
+      const diff = torqueK - torqueB;
+      if (Math.abs(diff) <= 15) {
+        leverState.targetAngle = 0;
+        badge.textContent = '⚖️ SEIMBANG';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-emerald-100 text-emerald-800';
+        unlockBadge('lever_pro');
+      } else if (diff > 15) {
+        leverState.targetAngle = Math.min(0.24, (diff / 1500) * 0.24);
+        badge.textContent = '⬆️ BEBAN TERANGKAT';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-sky-100 text-sky-800';
+      } else {
+        leverState.targetAngle = Math.max(-0.24, (diff / 1500) * 0.24);
+        badge.textContent = '⬇️ BEBAN TERLALU BERAT';
+        badge.className = 'px-3 py-1 rounded-full text-xs font-extrabold bg-rose-100 text-rose-800';
+      }
+    }
+
+    function autoBalanceLever() {
+      const fIdeal = Math.round((leverState.w * leverState.lb) / leverState.lk);
+      const clamped = Math.max(50, Math.min(1000, fIdeal));
+      document.getElementById('sl-lever-f').value = clamped;
+      updateLeverParams();
+    }
+
+    // --- Logika Lab 2: Katrol ---
+    function setPulleyType(km, btnEl) {
+      pulleyState.km = km;
+      document.querySelectorAll('.pul-type-btn').forEach(b => {
+        b.className = 'pul-type-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-700';
+      });
+      btnEl.className = 'pul-type-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-amber-600 text-white';
+      updatePulleyParams();
+    }
+
+    function updatePulleyParams() {
+      pulleyState.w = parseFloat(document.getElementById('sl-pulley-w').value);
+      pulleyState.pullPercent = parseFloat(document.getElementById('sl-pulley-pull').value);
+
+      const hLoad = (pulleyState.pullPercent / 100) * 2.0; // maksimal terangkat 2 meter
+      const fPull = pulleyState.w / pulleyState.km;
+      const sPull = hLoad * pulleyState.km;
+      const work = pulleyState.w * hLoad;
+
+      document.getElementById('pulley-lbl-w').textContent = `${pulleyState.w} N`;
+      document.getElementById('pulley-lbl-pull').textContent = `${pulleyState.pullPercent}% (h = ${hLoad.toFixed(2).replace('.', ',')} m)`;
+      document.getElementById('pulley-out-f').textContent = `${fPull.toFixed(0)} N`;
+      document.getElementById('pulley-out-s').textContent = `${sPull.toFixed(2).replace('.', ',')} m`;
+      document.getElementById('pulley-out-work').textContent =
+        `Tinggi Beban h = ${hLoad.toFixed(2).replace('.', ',')} m | Usaha W = F·s = ${work.toFixed(0)} J`;
+    }
+
+    function animatePulleyPull() {
+      pulleyState.pullPercent = 0;
+      pulleyState.autoPulling = true;
+    }
+
+    // --- Logika Lab 3: Bidang Miring ---
+    function updateInclineParams(changed) {
+      let s = parseFloat(document.getElementById('sl-incline-s').value);
+      let h = parseFloat(document.getElementById('sl-incline-h').value);
+      const w = parseFloat(document.getElementById('sl-incline-w').value);
+
+      // Jaga agar s selalu lebih besar dari h minimal 0.5 m
+      if (changed === 'h' && h >= s) {
+        s = Math.min(10, h + 0.5);
+        document.getElementById('sl-incline-s').value = s;
+      } else if (changed === 's' && s <= h) {
+        h = Math.max(1, s - 0.5);
+        document.getElementById('sl-incline-h').value = h;
+      }
+
+      inclineState.s = s;
+      inclineState.h = h;
+      inclineState.w = w;
+
+      const km = s / h;
+      const f = w / km;
+      const work = w * h;
+      const deg = (Math.asin(h / s) * 180) / Math.PI;
+
+      document.getElementById('incline-lbl-s').textContent = `${s.toFixed(1).replace('.', ',')} m`;
+      document.getElementById('incline-lbl-h').textContent = `${h.toFixed(1).replace('.', ',')} m`;
+      document.getElementById('incline-lbl-w').textContent = `${w} N`;
+      document.getElementById('incline-angle-badge').textContent = `Sudut θ = ${deg.toFixed(1).replace('.', ',')}°`;
+
+      document.getElementById('incline-out-f').textContent = `${f.toFixed(1).replace('.', ',')} N`;
+      document.getElementById('incline-out-km').textContent = `${km.toFixed(2).replace('.', ',')}×`;
+      document.getElementById('incline-out-work').textContent =
+        `Usaha W = F × s = w × h = ${work.toFixed(0)} Joule`;
+    }
+
+    function triggerInclinePush() {
+      inclineState.blockPos = 0.08;
+      inclineState.pushing = true;
+    }
+
+    // --- Logika Lab 4: Roda Gigi ---
+    function updateGearParams() {
+      gearState.z1 = parseInt(document.getElementById('sl-gear-z1').value, 10);
+      gearState.z2 = parseInt(document.getElementById('sl-gear-z2').value, 10);
+      gearState.rpm1 = parseInt(document.getElementById('sl-gear-rpm1').value, 10);
+
+      const km = gearState.z2 / gearState.z1;
+      const rpm2 = gearState.rpm1 / km;
+      const torqueOut = 10 * km;
+
+      document.getElementById('gear-lbl-z1').textContent = `${gearState.z1} Gigi`;
+      document.getElementById('gear-lbl-z2').textContent = `${gearState.z2} Gigi`;
+      document.getElementById('gear-lbl-rpm1').textContent = `${gearState.rpm1} RPM`;
+
+      document.getElementById('gear-out-rpm2').textContent = `${rpm2.toFixed(1).replace('.', ',')} RPM`;
+      document.getElementById('gear-out-km').textContent = `${km.toFixed(2).replace('.', ',')}×`;
+      document.getElementById('gear-out-torque').textContent =
+        `Jika Torsi Input = 10 N·m → Torsi Output = ${torqueOut.toFixed(1).replace('.', ',')} N·m`;
+    }
+
+    function setGearPreset(z1, z2, rpm1) {
+      document.getElementById('sl-gear-z1').value = z1;
+      document.getElementById('sl-gear-z2').value = z2;
+      document.getElementById('sl-gear-rpm1').value = rpm1;
+      updateGearParams();
+    }
+
+    // --- Resize Canvas ---
+    function resizeAllCanvases() {
+      ['canvas-lever', 'canvas-pulley', 'canvas-incline', 'canvas-gear'].forEach(id => {
+        const c = document.getElementById(id);
+        if (!c) return;
+        const rect = c.parentElement.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          c.width = rect.width;
+          c.height = rect.height;
+        }
+      });
+    }
+
+    // Helper menggambar Roda Gigi Presisi
+    function drawGearWheel(ctx, cx, cy, outerR, innerR, teeth, angle, fillColor, strokeColor) {
+      ctx.save();
+      ctx.translate(cx, cy);
+      ctx.rotate(angle);
+
+      const step = (Math.PI * 2) / teeth;
+      ctx.beginPath();
+      for (let i = 0; i < teeth; i++) {
+        const a0 = i * step;
+        const a1 = a0 + step * 0.25;
+        const a2 = a0 + step * 0.55;
+        const a3 = a0 + step * 0.8;
+
+        if (i === 0) ctx.moveTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+        else ctx.lineTo(Math.cos(a0) * innerR, Math.sin(a0) * innerR);
+
+        ctx.lineTo(Math.cos(a1) * outerR, Math.sin(a1) * outerR);
+        ctx.lineTo(Math.cos(a2) * outerR, Math.sin(a2) * outerR);
+        ctx.lineTo(Math.cos(a3) * innerR, Math.sin(a3) * innerR);
+      }
+      ctx.closePath();
+      ctx.fillStyle = fillColor;
+      ctx.fill();
+      ctx.lineWidth = 2.5;
+      ctx.strokeStyle = strokeColor;
+      ctx.stroke();
+
+      // Lubang Poros & Jari-jari
+      ctx.beginPath();
+      ctx.arc(0, 0, innerR * 0.62, 0, Math.PI * 2);
+      ctx.fillStyle = '#0f172a';
+      ctx.fill();
+
+      ctx.strokeStyle = fillColor;
+      ctx.lineWidth = 4;
+      for (let s = 0; s < 4; s++) {
+        const sa = (s * Math.PI) / 2;
+        ctx.beginPath();
+        ctx.moveTo(0, 0);
+        ctx.lineTo(Math.cos(sa) * innerR * 0.65, Math.sin(sa) * innerR * 0.65);
+        ctx.stroke();
+      }
+
+      ctx.beginPath();
+      ctx.arc(0, 0, 9, 0, Math.PI * 2);
+      ctx.fillStyle = '#e2e8f0';
+      ctx.fill();
+
+      ctx.restore();
+    }
+
+    // Loop Animasi 60fps
+    function renderLabsLoop() {
+      // 1. RENDER PENGUNGKIT
+      const cLev = document.getElementById('canvas-lever');
+      if (cLev && cLev.width > 0 && activeLab === 'pengungkit') {
+        const ctx = cLev.getContext('2d');
+        const w = cLev.width;
+        const h = cLev.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+
+        leverState.currentAngle += (leverState.targetAngle - leverState.currentAngle) * 0.12;
+
+        const pivotX = w * 0.46;
+        const pivotY = h * 0.62;
+        const pxPerMeter = Math.min(82, (w * 0.78) / 5.5);
+
+        // Lantai
+        ctx.fillStyle = '#1e293b';
+        ctx.fillRect(0, pivotY + 46, w, h - (pivotY + 46));
+
+        // Penyangga Segitiga Tumpu
+        ctx.fillStyle = '#0284c7';
+        ctx.beginPath();
+        ctx.moveTo(pivotX, pivotY + 4);
+        ctx.lineTo(pivotX - 24, pivotY + 46);
+        ctx.lineTo(pivotX + 24, pivotY + 46);
+        ctx.closePath();
+        ctx.fill();
+
+        // Batang Pengungkit Berotasi
+        ctx.save();
+        ctx.translate(pivotX, pivotY);
+        ctx.rotate(leverState.currentAngle);
+
+        const leftLen = leverState.lb * pxPerMeter;
+        const rightLen = leverState.lk * pxPerMeter;
+
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(-leftLen - 16, -6, leftLen + rightLen + 32, 12);
+
+        // Skala Meter pada Batang
+        ctx.fillStyle = '#38bdf8';
+        ctx.font = 'bold 10px "JetBrains Mono", monospace';
+        ctx.fillText(`lb = ${leverState.lb}m`, -leftLen / 2 - 22, 22);
+        ctx.fillStyle = '#a5b4fc';
+        ctx.fillText(`lk = ${leverState.lk}m`, rightLen / 2 - 22, 22);
+
+        // Kotak Beban w di kiri
+        const boxSize = 34 + (leverState.w / 1000) * 20;
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(-leftLen - boxSize / 2, -6 - boxSize, boxSize, boxSize);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        ctx.fillText(`${leverState.w}N`, -leftLen - 18, -6 - boxSize / 2 + 4);
+
+        // Panah Gaya Kuasa F di kanan
+        const arrowLen = 28 + (leverState.fInput / 1000) * 36;
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(rightLen, -10 - arrowLen);
+        ctx.lineTo(rightLen, -10);
+        ctx.stroke();
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.moveTo(rightLen - 7, -14);
+        ctx.lineTo(rightLen + 7, -14);
+        ctx.lineTo(rightLen, -5);
+        ctx.closePath();
+        ctx.fill();
+        ctx.fillText(`F = ${leverState.fInput}N`, rightLen - 28, -16 - arrowLen);
+
+        ctx.restore();
+      }
+
+      // 2. RENDER KATROL
+      const cPul = document.getElementById('canvas-pulley');
+      if (cPul && cPul.width > 0 && activeLab === 'katrol') {
+        const ctx = cPul.getContext('2d');
+        const w = cPul.width;
+        const h = cPul.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+
+        if (pulleyState.autoPulling) {
+          pulleyState.pullPercent = Math.min(100, pulleyState.pullPercent + 1.2);
+          document.getElementById('sl-pulley-pull').value = pulleyState.pullPercent;
+          updatePulleyParams();
+          if (pulleyState.pullPercent >= 100) pulleyState.autoPulling = false;
+        }
+
+        const cx = w * 0.42;
+        const topBeamY = 34;
+        const liftOffset = (pulleyState.pullPercent / 100) * 110;
+        const loadY = h - 75 - liftOffset;
+
+        // Balok Langit-langit
+        ctx.fillStyle = '#475569';
+        ctx.fillRect(cx - 95, topBeamY - 12, 190, 12);
+
+        // Roda Katrol Atas (Tetap)
+        const topPulleyY = topBeamY + 34;
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(cx, topBeamY);
+        ctx.lineTo(cx, topPulleyY);
+        ctx.stroke();
+
+        // Jika KM >= 2 ada katrol bergerak bersama beban
+        const movePulleyY = pulleyState.km === 1 ? topPulleyY : loadY - 38;
+
+        // Gambar Tali Penopang (sesuai KM)
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 3;
+        if (pulleyState.km === 1) {
+          ctx.beginPath();
+          ctx.moveTo(cx - 24, topPulleyY);
+          ctx.lineTo(cx - 24, loadY);
+          ctx.stroke();
+        } else {
+          for (let i = 0; i < pulleyState.km; i++) {
+            const offsetX = -22 + (i / (pulleyState.km - 1)) * 44;
+            ctx.beginPath();
+            ctx.moveTo(cx + offsetX, topPulleyY);
+            ctx.lineTo(cx + offsetX, movePulleyY);
+            ctx.stroke();
+          }
+        }
+
+        // Tali Tarik Kanan
+        const pullEndY = 120 + (pulleyState.pullPercent / 100) * 130;
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(cx + 26, topPulleyY);
+        ctx.lineTo(cx + 75, pullEndY);
+        ctx.stroke();
+
+        // Panah Gaya Tarik F
+        ctx.fillStyle = '#f43f5e';
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        ctx.fillText(`F = ${(pulleyState.w / pulleyState.km).toFixed(0)} N`, cx + 84, pullEndY);
+
+        // Roda Katrol Atas
+        drawGearWheel(ctx, cx, topPulleyY, 26, 22, 12, (pulleyState.pullPercent / 100) * 6, '#38bdf8', '#0284c7');
+
+        // Roda Katrol Bawah (jika KM > 1)
+        if (pulleyState.km > 1) {
+          drawGearWheel(ctx, cx, movePulleyY, 24, 20, 12, -(pulleyState.pullPercent / 100) * 4, '#38bdf8', '#0284c7');
+          ctx.strokeStyle = '#94a3b8';
+          ctx.lineWidth = 3;
+          ctx.beginPath();
+          ctx.moveTo(cx, movePulleyY);
+          ctx.lineTo(cx, loadY);
+          ctx.stroke();
+        }
+
+        // Kotak Beban w
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(cx - 32, loadY, 64, 46);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        ctx.fillText(`w=${pulleyState.w}N`, cx - 26, loadY + 27);
+      }
+
+      // 3. RENDER BIDANG MIRING
+      const cInc = document.getElementById('canvas-incline');
+      if (cInc && cInc.width > 0 && activeLab === 'bidang') {
+        const ctx = cInc.getContext('2d');
+        const w = cInc.width;
+        const h = cInc.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+
+        if (inclineState.pushing) {
+          inclineState.blockPos += 0.012;
+          if (inclineState.blockPos >= 0.85) {
+            inclineState.blockPos = 0.85;
+            inclineState.pushing = false;
+          }
+        }
+
+        const baseBottomY = h - 42;
+        const rightX = w - 65;
+        const scale = Math.min((w - 130) / 10, (h - 95) / 5);
+
+        const visualH = inclineState.h * scale;
+        const visualBase = Math.sqrt(Math.max(1, inclineState.s * inclineState.s - inclineState.h * inclineState.h)) * scale;
+        const leftX = rightX - visualBase;
+        const topY = baseBottomY - visualH;
+
+        // Segitiga Bidang Miring
+        ctx.fillStyle = '#065f46';
+        ctx.beginPath();
+        ctx.moveTo(leftX, baseBottomY);
+        ctx.lineTo(rightX, baseBottomY);
+        ctx.lineTo(rightX, topY);
+        ctx.closePath();
+        ctx.fill();
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 3;
+        ctx.stroke();
+
+        // Label s & h
+        ctx.fillStyle = '#a7f3d0';
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        ctx.fillText(`h = ${inclineState.h}m`, rightX + 8, (baseBottomY + topY) / 2);
+        ctx.fillText(`s = ${inclineState.s}m`, (leftX + rightX) / 2 - 45, (baseBottomY + topY) / 2 - 14);
+
+        // Balok Beban di Atas Bidang Miring
+        const angle = Math.atan2(topY - baseBottomY, rightX - leftX);
+        const bx = leftX + (rightX - leftX) * inclineState.blockPos;
+        const by = baseBottomY + (topY - baseBottomY) * inclineState.blockPos;
+
+        ctx.save();
+        ctx.translate(bx, by);
+        ctx.rotate(angle);
+
+        ctx.fillStyle = '#f59e0b';
+        ctx.fillRect(-24, -34, 48, 34);
+        ctx.fillStyle = '#ffffff';
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        ctx.fillText(`${inclineState.w}N`, -18, -13);
+
+        // Panah Gaya Dorong F sejajar bidang
+        ctx.strokeStyle = '#f43f5e';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        ctx.moveTo(28, -17);
+        ctx.lineTo(74, -17);
+        ctx.stroke();
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.moveTo(70, -23);
+        ctx.lineTo(82, -17);
+        ctx.lineTo(70, -11);
+        ctx.closePath();
+        ctx.fill();
+        const fVal = (inclineState.w * inclineState.h) / inclineState.s;
+        ctx.fillText(`F=${fVal.toFixed(0)}N`, 32, -26);
+
+        ctx.restore();
+      }
+
+      // 4. RENDER RODA GIGI (GEAR TRAIN)
+      const cGear = document.getElementById('canvas-gear');
+      if (cGear && cGear.width > 0 && activeLab === 'rodagigi') {
+        const ctx = cGear.getContext('2d');
+        const w = cGear.width;
+        const h = cGear.height;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+
+        const omega1 = (gearState.rpm1 / 60) * 0.06;
+        const ratio = gearState.z1 / gearState.z2;
+        gearState.angle1 += omega1;
+        gearState.angle2 -= omega1 * ratio; // Berlawanan arah!
+
+        const r1 = 22 + gearState.z1 * 1.9;
+        const r2 = 22 + gearState.z2 * 1.9;
+        const totalW = r1 + r2;
+        const startX = (w - totalW) / 2 + r1 * 0.5;
+        const cy = h * 0.5;
+
+        const g1X = startX;
+        const g2X = g1X + r1 + r2 - 8;
+
+        drawGearWheel(ctx, g1X, cy, r1 + 6, r1 - 5, gearState.z1, gearState.angle1, '#0284c7', '#38bdf8');
+        drawGearWheel(ctx, g2X, cy, r2 + 6, r2 - 5, gearState.z2, gearState.angle2 + Math.PI / gearState.z2, '#4f46e5', '#818cf8');
+
+        ctx.fillStyle = '#bae6fd';
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        ctx.fillText(`Gear 1 (Z₁=${gearState.z1})`, g1X - 48, cy + r1 + 26);
+        ctx.fillText(`${gearState.rpm1} RPM (CW ↻)`, g1X - 48, cy + r1 + 42);
+
+        ctx.fillStyle = '#c7d2fe';
+        ctx.fillText(`Gear 2 (Z₂=${gearState.z2})`, g2X - 48, cy + r2 + 26);
+        ctx.fillText(`${(gearState.rpm1 * ratio).toFixed(1)} RPM (CCW ↺)`, g2X - 54, cy + r2 + 42);
+      }
+
+      requestAnimationFrame(renderLabsLoop);
+    }
+
+    // =========================================================================
+    // 6. TAB 3: TANTANGAN HITUNG DINAMIS (GENERATOR SOAL ANGKA BERSIH)
+    // =========================================================================
+    let currentTopicFilter = 'all';
+    let currentChallenge = null;
+    let currentChallengeSolved = false;
+
+    function setChallengeTopic(topic, btnEl) {
+      currentTopicFilter = topic;
+      document.querySelectorAll('.topic-filter-btn').forEach(b => {
+        b.className = 'topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      btnEl.className = 'topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white';
+      generateMathChallenge();
+    }
+
+    function randPick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    function generateMathChallenge() {
+      currentChallengeSolved = false;
+      const topics = currentTopicFilter === 'all'
+        ? ['pengungkit', 'katrol', 'bidang', 'rodagigi']
+        : [currentTopicFilter];
+      const chosen = randPick(topics);
+
+      if (chosen === 'pengungkit') {
+        const lb = randPick([0.5, 1.0, 1.5, 2.0]);
+        const mult = randPick([2, 3, 4, 5]);
+        const lk = lb * mult;
+        const f = randPick([100, 150, 200, 250, 300]);
+        const w = f * mult;
+
+        currentChallenge = {
+          topicLabel: 'Pengungkit / Tuas',
+          question: `Sebuah batu seberat ${w} N diungkit menggunakan linggis dengan lengan beban (l_b) sepanjang ${String(lb).replace('.', ',')} meter dan lengan kuasa (l_k) sepanjang ${String(lk).replace('.', ',')} meter. Berapa gaya kuasa minimal (F) yang diperlukan untuk mengangkat batu tersebut?`,
+          unit: 'N',
+          answer: f,
+          hint: `Gunakan persamaan keseimbangan pengungkit: w × l_b = F × l_k, sehingga F = (w × l_b) / l_k.`,
+          steps: `Diketahui:\n• Berat beban (w) = ${w} N\n• Lengan beban (l_b) = ${String(lb).replace('.', ',')} m\n• Lengan kuasa (l_k) = ${String(lk).replace('.', ',')} m\n\nDitanya: Gaya kuasa (F)?\n\nDijawab:\nF = (w × l_b) / l_k\nF = (${w} × ${String(lb).replace('.', ',')}) / ${String(lk).replace('.', ',')}\nF = ${f} N`
+        };
+      } else if (chosen === 'katrol') {
+        const km = randPick([2, 3, 4]);
+        const f = randPick([120, 150, 200, 250, 300]);
+        const w = f * km;
+        const jenis = km === 2 ? 'katrol bebas (KM = 2)' : `katrol majemuk dengan ${km} tali penahan beban (KM = ${km})`;
+
+        currentChallenge = {
+          topicLabel: 'Sistem Katrol',
+          question: `Seorang pekerja mengangkat peti barang seberat ${w} N menggunakan ${jenis}. Hitunglah besar gaya tarik (F) yang harus dikeluarkan pekerja tersebut!`,
+          unit: 'N',
+          answer: f,
+          hint: `Pada sistem katrol, gaya kuasa F = w / KM, dengan KM = ${km}.`,
+          steps: `Diketahui:\n• Berat beban (w) = ${w} N\n• Keuntungan Mekanis (KM) = ${km}\n\nDitanya: Gaya kuasa (F)?\n\nDijawab:\nF = w / KM\nF = ${w} / ${km}\nF = ${f} N`
+        };
+      } else if (chosen === 'bidang') {
+        const h = randPick([1, 1.5, 2, 2.5, 3]);
+        const km = randPick([2, 3, 4]);
+        const s = h * km;
+        const f = randPick([100, 150, 200, 250]);
+        const w = f * km;
+
+        currentChallenge = {
+          topicLabel: 'Bidang Miring',
+          question: `Sebuah drum minyak seberat ${w} N dinaikkan ke atas bak truk setinggi ${String(h).replace('.', ',')} meter menggunakan papan bidang miring sepanjang ${String(s).replace('.', ',')} meter. Berapakah gaya dorong (F) yang diperlukan?`,
+          unit: 'N',
+          answer: f,
+          hint: `Gunakan rumus bidang miring: F × s = w × h, sehingga F = (w × h) / s.`,
+          steps: `Diketahui:\n• Berat beban (w) = ${w} N\n• Tinggi bidang (h) = ${String(h).replace('.', ',')} m\n• Panjang lintasan (s) = ${String(s).replace('.', ',')} m\n\nDitanya: Gaya dorong (F)?\n\nDijawab:\nF = (w × h) / s\nF = (${w} × ${String(h).replace('.', ',')}) / ${String(s).replace('.', ',')}\nF = ${f} N`
+        };
+      } else {
+        const z1 = randPick([10, 12, 15, 20]);
+        const ratio = randPick([2, 3, 4]);
+        const z2 = z1 * ratio;
+        const rpm2 = randPick([15, 20, 25, 30]);
+        const rpm1 = rpm2 * ratio;
+
+        currentChallenge = {
+          topicLabel: 'Roda Gigi (Gear)',
+          question: `Sebuah mesin memiliki roda gigi penggerak berjumlah ${z1} gigi (Z₁) yang berputar pada kecepatan ${rpm1} RPM. Roda gigi tersebut menggerakkan roda gigi kedua yang berjumlah ${z2} gigi (Z₂). Berapakah kecepatan putar roda gigi kedua (RPM₂)?`,
+          unit: 'RPM',
+          answer: rpm2,
+          hint: `Gunakan perbandingan roda gigi: Z₁ × RPM₁ = Z₂ × RPM₂, sehingga RPM₂ = (Z₁ × RPM₁) / Z₂.`,
+          steps: `Diketahui:\n• Gigi penggerak (Z₁) = ${z1}\n• Gigi digerakkan (Z₂) = ${z2}\n• Kecepatan putar input (RPM₁) = ${rpm1} RPM\n\nDitanya: Kecepatan putar output (RPM₂)?\n\nDijawab:\nRPM₂ = (Z₁ / Z₂) × RPM₁\nRPM₂ = (${z1} / ${z2}) × ${rpm1}\nRPM₂ = ${rpm2} RPM`
+        };
+      }
+
+      document.getElementById('challenge-badge-topic').textContent = currentChallenge.topicLabel;
+      document.getElementById('challenge-question-text').textContent = currentChallenge.question;
+      document.getElementById('challenge-unit-label').textContent = currentChallenge.unit;
+      document.getElementById('challenge-answer-input').value = '';
+      document.getElementById('challenge-hint-text').textContent = currentChallenge.hint;
+      document.getElementById('challenge-hint-box').classList.add('hidden');
+      document.getElementById('challenge-feedback-box').classList.add('hidden');
+    }
+
+    function toggleChallengeHint() {
+      document.getElementById('challenge-hint-box').classList.toggle('hidden');
+    }
+
+    function checkChallengeAnswer(e) {
+      e.preventDefault();
+      if (!currentChallenge) return;
+
+      const userVal = parseFloat(document.getElementById('challenge-answer-input').value);
+      if (isNaN(userVal)) return;
+
+      const isCorrect = Math.abs(userVal - currentChallenge.answer) <= 0.1;
+      const fbBox = document.getElementById('challenge-feedback-box');
+      const fbTitle = document.getElementById('challenge-feedback-title');
+      const fbSteps = document.getElementById('challenge-solution-steps');
+
+      fbBox.classList.remove('hidden');
+      fbSteps.textContent = currentChallenge.steps;
+
+      if (isCorrect) {
+        fbBox.className = 'p-5 rounded-2xl border border-emerald-300 bg-emerald-50 space-y-2 animate-pop';
+        fbTitle.className = 'font-extrabold text-base text-emerald-800';
+        fbTitle.textContent = `🎉 Tepat Sekali! Jawaban benar adalah ${currentChallenge.answer} ${currentChallenge.unit}.`;
+
+        if (!currentChallengeSolved) {
+          currentChallengeSolved = true;
+          appState.challengesSolved += 1;
+          appState.streak += 1;
+          addXP(50, 'Tantangan Hitung Terpecahkan');
+          if (appState.challengesSolved >= 3) {
+            unlockBadge('math_master');
+          }
+        }
+      } else {
+        fbBox.className = 'p-5 rounded-2xl border border-rose-300 bg-rose-50 space-y-2 animate-pop';
+        fbTitle.className = 'font-extrabold text-base text-rose-800';
+        fbTitle.textContent = `❌ Belum tepat (jawabanmu: ${userVal} ${currentChallenge.unit}). Pelajari pembahasannya di bawah:`;
+        appState.streak = 0;
+        saveState();
+      }
+    }
+
+    // =========================================================================
+    // 7. TAB 4: EVALUASI 10 SOAL (TIMER + 3 NYAWA) & GOOGLE APPS SCRIPT
+    // =========================================================================
+    const EVALUATION_QUESTIONS = [
+      {
+        q: '1. Manakah kelompok alat berikut yang seluruhnya bekerja berdasarkan prinsip tuas jenis pertama (titik tumpu berada di tengah)?',
+        options: [
+          'Gunting, tang, dan linggis',
+          'Gerobak dorong satu roda, pemecah kemiri, dan pinset',
+          'Sekop, penjepit roti, dan pembuka tutup botol',
+          'Katrol tetap, sekrup, dan jungkat-jungkit'
+        ],
+        correct: 0,
+        explanation: 'Gunting, tang, dan linggis memiliki titik tumpu (T) yang terletak di antara titik beban (B) dan titik kuasa (K).'
+      },
+      {
+        q: '2. Sebuah jungkat-jungkit dalam keadaan seimbang. Di sisi kiri duduk anak bermassa 40 kg (w = 400 N) berjarak 1,5 m dari titik tumpu. Jika di sisi kanan duduk anak bermassa 30 kg (F = 300 N), berapa jaraknya dari titik tumpu?',
+        options: ['1,0 m', '1,5 m', '2,0 m', '2,5 m'],
+        correct: 2,
+        explanation: 'w · l_b = F · l_k → 400 × 1,5 = 300 × l_k → 600 = 300 × l_k → l_k = 2,0 meter.'
+      },
+      {
+        q: '3. Seorang siswa membandingkan penggunaan katrol tetap (KM=1) dan katrol bebas (KM=2) untuk mengangkat beban 400 N setinggi 2 meter. Pernyataan yang benar adalah...',
+        options: [
+          'Usaha yang dilakukan pada katrol bebas setengah kali usaha katrol tetap',
+          'Gaya tarik katrol bebas 200 N, tetapi panjang tali yang ditarik menjadi 4 meter',
+          'Gaya tarik katrol tetap 200 N dan panjang tali yang ditarik 2 meter',
+          'Katrol tetap menghasilkan keuntungan mekanis lebih besar daripada katrol bebas'
+        ],
+        correct: 1,
+        explanation: 'Katrol bebas memperkecil gaya menjadi F = 400/2 = 200 N, namun panjang tali yang ditarik menjadi s = 2 × 2 m = 4 m sehingga usahanya tetap 800 J.'
+      },
+      {
+        q: '4. Suatu sistem katrol majemuk (takal) terdiri atas 4 penggal tali penopang beban. Jika gaya maksimal yang mampu ditarik pekerja adalah 250 N, berapa beban terberat yang dapat diangkat?',
+        options: ['250 N', '500 N', '750 N', '1.000 N'],
+        correct: 3,
+        explanation: 'Dengan KM = 4, maka w = F × KM = 250 N × 4 = 1.000 N.'
+      },
+      {
+        q: '5. Papan bidang miring sepanjang 5 meter digunakan untuk menaikkan kotak 600 N ke ketinggian 1,5 meter. Keuntungan mekanis (KM) dan gaya dorong (F) yang diperlukan adalah...',
+        options: [
+          'KM = 3,33 dan F = 180 N',
+          'KM = 2,5 dan F = 240 N',
+          'KM = 5 dan F = 120 N',
+          'KM = 1,5 dan F = 400 N'
+        ],
+        correct: 0,
+        explanation: 'KM = s / h = 5 / 1,5 = 3,33. Gaya dorong F = w / KM = 600 × (1,5 / 5) = 180 N.'
+      },
+      {
+        q: '6. Perhatikan gambar prinsip pesawat sederhana berikut: pisau, kapak, paku, dan sekrup. Keempat alat tersebut memodifikasi prinsip dari...',
+        options: [
+          'Tuas jenis ketiga',
+          'Roda berporos',
+          'Bidang miring',
+          'Katrol majemuk'
+        ],
+        correct: 2,
+        explanation: 'Baji (pisau, kapak, paku) dan sekrup merupakan penerapan bidang miring yang digerakkan atau dililitkan pada silinder.'
+      },
+      {
+        q: '7. Sebuah setir mobil memiliki jari-jari roda R = 20 cm dan jari-jari poros kemudi r = 4 cm. Jika pengemudi memutar setir dengan gaya 30 N, berapa gaya putar pada poros kemudi?',
+        options: ['6 N', '60 N', '120 N', '150 N'],
+        correct: 3,
+        explanation: 'KM roda berporos = R / r = 20 / 4 = 5. Gaya pada poros = F × KM = 30 N × 5 = 150 N.'
+      },
+      {
+        q: '8. Dua roda gigi bersinggungan langsung. Gear A memiliki 12 gigi dan berputar 80 RPM searah jarum jam (CW). Jika Gear B memiliki 24 gigi, kecepatan dan arah putar Gear B adalah...',
+        options: [
+          '40 RPM berlawanan arah jarum jam (CCW)',
+          '40 RPM searah jarum jam (CW)',
+          '160 RPM berlawanan arah jarum jam (CCW)',
+          '160 RPM searah jarum jam (CW)'
+        ],
+        correct: 0,
+        explanation: 'RPM_B = (Z_A / Z_B) × RPM_A = (12 / 24) × 80 = 40 RPM, dan dua gear bersinggungan selalu berputar berlawanan arah (CCW).'
+      },
+      {
+        q: '9. Pada tubuh manusia saat berjinjit (menahan berat badan pada ujung jari kaki dengan otot betis menarik tumit ke atas), sistem tulang dan otot kaki bekerja sebagai...',
+        options: [
+          'Tuas jenis pertama karena pergelangan kaki di tengah',
+          'Tuas jenis kedua karena beban berat tubuh berada di antara tumpu jari kaki dan kuasa otot betis',
+          'Tuas jenis ketiga karena otot betis berada di tengah',
+          'Bidang miring karena telapak kaki miring'
+        ],
+        correct: 1,
+        explanation: 'Saat berjinjit, titik tumpu berada di ujung jari kaki (depan), titik beban berat tubuh di tengah telapak, dan kuasa tarikan otot betis di tumit (belakang) → Tuas Jenis II.'
+      },
+      {
+        q: '10. Kesimpulan ilmiah yang paling tepat mengenai fungsi pesawat sederhana dalam fisika adalah...',
+        options: [
+          'Mengurangi jumlah energi atau usaha total yang dibutuhkan untuk memindahkan benda',
+          'Menghilangkan gaya gravitasi bumi pada benda berat',
+          'Mempermudah melakukan usaha dengan mengubah besar gaya, arah gaya, atau jarak tempuh tanpa mengurangi besar usaha total',
+          'Selalu menghasilkan gaya kuasa yang lebih besar daripada berat beban'
+        ],
+        correct: 2,
+        explanation: 'Pesawat sederhana tidak mengurangi usaha total (W = F·s tetap), melainkan mempermudah pekerjaan dengan memperkecil gaya atau mengubah arah gaya.'
+      }
+    ];
+
+    let quizIndex = 0;
+    let quizCorrectCount = 0;
+    let quizLives = 3;
+    let quizTimeLeft = 45;
+    let quizTimerInterval = null;
+    let quizAnswered = false;
+
+    function startEvaluationQuiz() {
+      quizIndex = 0;
+      quizCorrectCount = 0;
+      quizLives = 3;
+      clearInterval(quizTimerInterval);
+
+      document.getElementById('quiz-start-screen').classList.add('hidden');
+      document.getElementById('quiz-end-screen').classList.add('hidden');
+      document.getElementById('quiz-active-screen').classList.remove('hidden');
+
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      quizAnswered = false;
+      quizTimeLeft = 45;
+      clearInterval(quizTimerInterval);
+
+      const item = EVALUATION_QUESTIONS[quizIndex];
+      document.getElementById('quiz-progress-label').textContent = `Soal ${quizIndex + 1} / ${EVALUATION_QUESTIONS.length}`;
+      document.getElementById('quiz-lives-display').textContent = '❤️'.repeat(quizLives) + '🖤'.repeat(3 - quizLives);
+      document.getElementById('quiz-timer-display').textContent = `${quizTimeLeft}s`;
+      document.getElementById('quiz-question-text').textContent = item.q;
+      document.getElementById('quiz-instant-feedback').classList.add('hidden');
+      document.getElementById('btn-next-quiz').classList.add('hidden');
+
+      const letters = ['A', 'B', 'C', 'D'];
+      document.getElementById('quiz-options-container').innerHTML = item.options.map((opt, idx) => `
+        <button onclick="selectQuizOption(${idx})"
+          class="quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-sky-400 hover:bg-sky-50/60 text-xs sm:text-sm font-semibold text-slate-800 flex items-center gap-3 transition">
+          <span class="w-7 h-7 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0">${letters[idx]}</span>
+          <span>${opt}</span>
+        </button>
+      `).join('');
+
+      quizTimerInterval = setInterval(() => {
+        quizTimeLeft -= 1;
+        document.getElementById('quiz-timer-display').textContent = `${quizTimeLeft}s`;
+        if (quizTimeLeft <= 0) {
+          clearInterval(quizTimerInterval);
+          handleQuizTimeout();
+        }
+      }, 1000);
+    }
+
+    function handleQuizTimeout() {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      quizLives -= 1;
+      document.getElementById('quiz-lives-display').textContent = '❤️'.repeat(Math.max(0, quizLives)) + '🖤'.repeat(3 - Math.max(0, quizLives));
+
+      const item = EVALUATION_QUESTIONS[quizIndex];
+      const fb = document.getElementById('quiz-instant-feedback');
+      fb.classList.remove('hidden');
+      fb.className = 'p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs sm:text-sm font-semibold animate-pop';
+      fb.innerHTML = `⏰ <strong>Waktu habis!</strong> ${item.explanation}`;
+
+      const nextBtn = document.getElementById('btn-next-quiz');
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = (quizLives <= 0 || quizIndex === EVALUATION_QUESTIONS.length - 1) ? 'Lihat Hasil Akhir →' : 'Soal Berikutnya →';
+    }
+
+    function selectQuizOption(selectedIdx) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      clearInterval(quizTimerInterval);
+
+      const item = EVALUATION_QUESTIONS[quizIndex];
+      const isCorrect = selectedIdx === item.correct;
+      const allBtns = document.querySelectorAll('.quiz-opt-btn');
+
+      allBtns.forEach((b, idx) => {
+        b.disabled = true;
+        if (idx === item.correct) {
+          b.className = 'quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 text-xs sm:text-sm font-bold flex items-center gap-3';
+        } else if (idx === selectedIdx && !isCorrect) {
+          b.className = 'quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-950 text-xs sm:text-sm font-bold flex items-center gap-3';
+        }
+      });
+
+      const fb = document.getElementById('quiz-instant-feedback');
+      fb.classList.remove('hidden');
+
+      if (isCorrect) {
+        quizCorrectCount += 1;
+        appState.streak += 1;
+        addXP(20, 'Jawaban Evaluasi Benar');
+        fb.className = 'p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs sm:text-sm font-semibold animate-pop';
+        fb.innerHTML = `✅ <strong>Benar!</strong> ${item.explanation}`;
+      } else {
+        quizLives -= 1;
+        appState.streak = 0;
+        saveState();
+        document.getElementById('quiz-lives-display').textContent = '❤️'.repeat(Math.max(0, quizLives)) + '🖤'.repeat(3 - Math.max(0, quizLives));
+        fb.className = 'p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-950 text-xs sm:text-sm font-semibold animate-pop';
+        fb.innerHTML = `❌ <strong>Kurang tepat!</strong> ${item.explanation}`;
+      }
+
+      const nextBtn = document.getElementById('btn-next-quiz');
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = (quizLives <= 0 || quizIndex === EVALUATION_QUESTIONS.length - 1) ? 'Lihat Hasil Akhir →' : 'Soal Berikutnya →';
+    }
+
+    function nextQuizQuestion() {
+      if (quizLives <= 0 || quizIndex >= EVALUATION_QUESTIONS.length - 1) {
+        finishEvaluationQuiz();
+      } else {
+        quizIndex += 1;
+        renderQuizQuestion();
+      }
+    }
+
+    function finishEvaluationQuiz() {
+      clearInterval(quizTimerInterval);
+      document.getElementById('quiz-active-screen').classList.add('hidden');
+      document.getElementById('quiz-end-screen').classList.remove('hidden');
+
+      const finalScore = Math.round((quizCorrectCount / EVALUATION_QUESTIONS.length) * 100);
+      appState.quizLastCorrect = quizCorrectCount;
+      if (appState.quizHighScore === null || finalScore > appState.quizHighScore) {
+        appState.quizHighScore = finalScore;
+      }
+      if (finalScore >= 80) {
+        unlockBadge('eval_champion');
+      }
+      saveState();
+
+      document.getElementById('quiz-final-score-big').textContent = finalScore;
+      document.getElementById('quiz-final-correct').textContent = `${quizCorrectCount} / ${EVALUATION_QUESTIONS.length}`;
+
+      if (quizLives <= 0) {
+        document.getElementById('quiz-end-emoji').textContent = '💪';
+        document.getElementById('quiz-end-title').textContent = 'Nyawa Habis! Ayo Coba Lagi!';
+        document.getElementById('quiz-end-subtitle').textContent = 'Ulangi eksplorasi simulasi untuk memperdalam pemahamanmu sebelum mengulang kuis.';
+      } else if (finalScore >= 80) {
+        document.getElementById('quiz-end-emoji').textContent = '🏆';
+        document.getElementById('quiz-end-title').textContent = 'Luar Biasa! Predikat Sangat Baik!';
+        document.getElementById('quiz-end-subtitle').textContent = 'Rapor hasil belajarmu sudah terisi otomatis. Kirimkan nilaimu ke Google Sheets guru!';
+      } else {
+        document.getElementById('quiz-end-emoji').textContent = '👏';
+        document.getElementById('quiz-end-title').textContent = 'Evaluasi Selesai!';
+        document.getElementById('quiz-end-subtitle').textContent = 'Skormu sudah tercatat pada Rapor Digital di samping.';
+      }
+    }
+
+    // =========================================================================
+    // 8. PENGIRIMAN KE GOOGLE APPS SCRIPT & EKSPOR RAPOR
+    // =========================================================================
+    function buildReportPayload() {
+      const lv = getLevelInfo(appState.xp);
+      const score = appState.quizHighScore !== null ? appState.quizHighScore : 0;
+      return {
+        timestamp: new Date().toISOString(),
+        modul: 'SciLab SMP - Pesawat Sederhana',
+        nama_siswa: appState.name || 'Siswa Tamu',
+        kelas: appState.studentClass,
+        skor_evaluasi: score,
+        predikat: getGradePredicate(score),
+        rincian_benar: appState.quizLastCorrect !== null ? `${appState.quizLastCorrect}/10` : '0/10',
+        total_xp: appState.xp,
+        level_title: `Level ${lv.levelNum} - ${lv.title}`,
+        soal_hitung_selesai: appState.challengesSolved,
+        lencana: appState.badges.map(id => {
+          const b = BADGE_DEFINITIONS.find(x => x.id === id);
+          return b ? b.title : id;
+        }).join(', ') || 'Belum ada'
+      };
+    }
+
+    async function sendReportToGoogleSheets() {
+      const btn = document.getElementById('btn-send-gas');
+      const gasUrl = document.getElementById('gas-webapp-url').value.trim();
+      const payload = buildReportPayload();
+
+      btn.disabled = true;
+      const orig = btn.innerHTML;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Mengirim ke Google Sheets...`;
+      lucide.createIcons();
+
+      try {
+        if (gasUrl) {
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          showToast(`✅ Rapor ${payload.nama_siswa} (${payload.kelas}) berhasil dikirim ke Google Sheets!`, 'success');
+        } else {
+          await new Promise(r => setTimeout(r, 850));
+          showToast(`✅ [Mode Simulasi] Data rapor ${payload.nama_siswa} (Skor: ${payload.skor_evaluasi}, XP: ${payload.total_xp}) sukses dikirim!`, 'success');
+        }
+      } catch (err) {
+        showToast('⚠️ Gagal mengirim ke Apps Script. Periksa URL Web App.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = orig;
+        lucide.createIcons();
+      }
+    }
+
+    function downloadReportJSON() {
+      const payload = buildReportPayload();
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
+      const a = document.createElement('a');
+      const safeName = (payload.nama_siswa || 'siswa').toLowerCase().replace(/[^a-z0-9]/g, '_');
+      a.setAttribute('href', dataStr);
+      a.setAttribute('download', `rapor_pesawat_sederhana_${safeName}.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('📥 File Rapor (JSON) berhasil diunduh!', 'info');
+    }
+
+    // =========================================================================
+    // 9. INISIALISASI APLIKASI
+    // =========================================================================
+    window.addEventListener('resize', resizeAllCanvases);
+
+    window.onload = function () {
+      loadState();
+      lucide.createIcons();
+
+      if (!appState.name) {
+        toggleProfileModal(true);
+      }
+
+      updateGamificationHUD();
+      restoreMiniQuizzesUI();
+      setLeverClass(1);
+      setPulleyPreview('tetap');
+      switchTab('materi');
+
+      updateLeverParams();
+      updatePulleyParams();
+      updateInclineParams('s');
+      updateGearParams();
+      generateMathChallenge();
+
+      resizeAllCanvases();
+      renderLabsLoop();
+    };
+  </script>
+</body>
+</html>
