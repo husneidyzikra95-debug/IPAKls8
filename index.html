@@ -1,0 +1,2297 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SciLab SMP — Lab Virtual: Tekanan Zat & Hukum Pascal</title>
+
+  <!-- Google Fonts: Plus Jakarta Sans & JetBrains Mono untuk rumus/angka -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+
+  <!-- Konfigurasi Tailwind Kustom -->
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Plus Jakarta Sans"', 'sans-serif'],
+            mono: ['"JetBrains Mono"', 'monospace'],
+          },
+          colors: {
+            ocean: {
+              50: '#f0f9ff',
+              100: '#e0f2fe',
+              500: '#0ea5e9',
+              600: '#0284c7',
+              700: '#0369a1',
+              800: '#075985',
+              900: '#0c4a6e',
+            },
+            science: {
+              purple: '#6366f1',
+              violet: '#8b5cf6',
+              amber: '#f59e0b',
+              orange: '#f97316',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* Gaya Dasar & Animasi Halus */
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background: linear-gradient(135deg, #f0f9ff 0%, #eef2ff 50%, #f8fafc 100%);
+      color: #0f172a;
+      overflow-x: hidden;
+    }
+
+    /* Custom Range Slider untuk Simulasi */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 10px;
+      border-radius: 999px;
+      background: #cbd5e1;
+      outline: none;
+      cursor: pointer;
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      background: linear-gradient(135deg, #0284c7, #6366f1);
+      border: 3px solid #ffffff;
+      box-shadow: 0 3px 8px rgba(2, 132, 199, 0.4);
+      cursor: pointer;
+      transition: transform 0.15s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Animasi Pop & Float */
+    @keyframes popIn {
+      0% { opacity: 0; transform: scale(0.92) translateY(8px); }
+      100% { opacity: 1; transform: scale(1) translateY(0); }
+    }
+    .animate-pop {
+      animation: popIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float {
+      animation: floatSlow 3.5s ease-in-out infinite;
+    }
+
+    /* Canvas Responsif */
+    .sim-canvas {
+      display: block;
+      width: 100%;
+      border-radius: 1rem;
+      touch-action: none;
+    }
+
+    /* Mode Cetak Rapor */
+    @media print {
+      body * {
+        visibility: hidden;
+      }
+      #printable-report, #printable-report * {
+        visibility: visible;
+      }
+      #printable-report {
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 100%;
+        box-shadow: none !important;
+        border: 2px solid #0284c7 !important;
+      }
+      .no-print {
+        display: none !important;
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-sky-200 selection:text-sky-900">
+
+  <!-- ===================================================================== -->
+  <!-- NOTIFIKASI TOAST & POPUP XP DINAMIS                                   -->
+  <!-- ===================================================================== -->
+  <div id="toast-container" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL PROFIL SISWA (AWAL / EDIT KAPAN SAJA)                           -->
+  <!-- ===================================================================== -->
+  <div id="profile-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-md w-full p-6 sm:p-7 shadow-2xl border border-sky-100 animate-pop">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-gradient-to-br from-sky-500 to-indigo-600 text-white flex items-center justify-center shadow-md">
+            <i data-lucide="flask-conical" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Identitas Peneliti Muda</h2>
+            <p class="text-xs text-slate-500">Lengkapi profilmu sebelum masuk Lab Virtual</p>
+          </div>
+        </div>
+        <button id="close-profile-btn" onclick="toggleProfileModal(false)" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <form id="profile-form" onsubmit="saveStudentProfile(event)" class="space-y-4">
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Nama Lengkap Siswa</label>
+          <input type="text" id="input-student-name" required placeholder="Contoh: Raka Pratama"
+            class="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 outline-none text-sm font-semibold transition" />
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-1.5">Kelas</label>
+          <select id="input-student-class"
+            class="w-full px-4 py-3 rounded-2xl border border-slate-200 focus:border-sky-500 focus:ring-4 focus:ring-sky-500/15 outline-none text-sm font-semibold bg-white transition">
+            <option value="VIII-A">Kelas VIII-A</option>
+            <option value="VIII-B">Kelas VIII-B</option>
+            <option value="VIII-C">Kelas VIII-C</option>
+            <option value="VIII-D">Kelas VIII-D</option>
+            <option value="VIII-E">Kelas VIII-E</option>
+            <option value="VIII-F">Kelas VIII-F</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-bold uppercase tracking-wider text-slate-600 mb-2">Pilih Avatar Sainsmu</label>
+          <div id="avatar-selector" class="grid grid-cols-6 gap-2">
+            <!-- Diisi otomatis via JS -->
+          </div>
+        </div>
+
+        <button type="submit"
+          class="w-full py-3.5 rounded-2xl bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-bold text-sm shadow-lg shadow-sky-500/25 flex items-center justify-center gap-2 transition transform active:scale-[0.99]">
+          <i data-lucide="rocket" class="w-4 h-4"></i>
+          Mulai Eksplorasi Lab Virtual
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- MODAL KOLEKSI LENCANA (BADGES)                                        -->
+  <!-- ===================================================================== -->
+  <div id="badges-modal" class="fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4 hidden">
+    <div class="bg-white rounded-3xl max-w-lg w-full p-6 shadow-2xl border border-indigo-100 animate-pop max-h-[88vh] overflow-y-auto">
+      <div class="flex items-center justify-between mb-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-10 h-10 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center">
+            <i data-lucide="award" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <h2 class="text-lg font-extrabold text-slate-900">Koleksi Lencana SciLab</h2>
+            <p class="text-xs text-slate-500">Selesaikan tantangan untuk membuka semua lencana!</p>
+          </div>
+        </div>
+        <button onclick="toggleBadgesModal(false)" class="p-2 rounded-xl text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div id="badges-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <!-- Diisi via JS -->
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- HEADER UTAMA & PANEL GAMIFIKASI SISWA                                 -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-40 bg-white/90 backdrop-blur-md border-b border-sky-100 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3">
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Brand Logo -->
+        <div class="flex items-center gap-3">
+          <div class="w-11 h-11 rounded-2xl bg-gradient-to-br from-sky-500 via-cyan-500 to-indigo-600 text-white flex items-center justify-center shadow-md shadow-sky-500/20">
+            <i data-lucide="atom" class="w-6 h-6"></i>
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-extrabold text-base sm:text-lg tracking-tight bg-gradient-to-r from-sky-700 to-indigo-700 bg-clip-text text-transparent">SciLab SMP</span>
+              <span class="px-2 py-0.5 text-[10px] font-bold uppercase tracking-wider rounded-full bg-amber-100 text-amber-800 border border-amber-200">IPA Kelas VIII</span>
+            </div>
+            <p class="text-xs text-slate-500 font-medium hidden sm:block">Lab Virtual: Tekanan Zat & Hukum Pascal</p>
+          </div>
+        </div>
+
+        <!-- Status Gamifikasi & Profil Siswa -->
+        <div class="flex items-center gap-2 sm:gap-3 flex-wrap">
+          <!-- XP & Level Pill -->
+          <div class="flex items-center gap-2.5 bg-gradient-to-r from-indigo-50 to-sky-50 border border-indigo-100 px-3 py-1.5 rounded-2xl">
+            <div class="flex flex-col">
+              <div class="flex items-center gap-1.5">
+                <span id="hud-level" class="text-xs font-extrabold text-indigo-700">Level 1</span>
+                <span class="text-slate-300">•</span>
+                <span id="hud-xp" class="text-xs font-mono font-bold text-sky-700">0 XP</span>
+              </div>
+              <div class="w-24 sm:w-28 h-1.5 bg-slate-200 rounded-full overflow-hidden mt-1">
+                <div id="hud-xp-bar" class="h-full bg-gradient-to-r from-sky-500 to-indigo-600 rounded-full transition-all duration-500" style="width: 0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Streak -->
+          <div title="Streak Aktivitas Benar" class="flex items-center gap-1 bg-orange-50 border border-orange-200 text-orange-700 px-2.5 py-1.5 rounded-2xl text-xs font-extrabold">
+            <span>🔥</span>
+            <span id="hud-streak">0</span>
+          </div>
+
+          <!-- Tombol Lencana -->
+          <button onclick="toggleBadgesModal(true)"
+            class="flex items-center gap-1.5 bg-amber-50 hover:bg-amber-100 border border-amber-200 text-amber-800 px-3 py-1.5 rounded-2xl text-xs font-bold transition">
+            <i data-lucide="award" class="w-4 h-4 text-amber-600"></i>
+            <span id="hud-badge-count">0/6</span>
+          </button>
+
+          <!-- Tombol Profil Siswa -->
+          <button onclick="toggleProfileModal(true)"
+            class="flex items-center gap-2 bg-slate-900 hover:bg-slate-800 text-white pl-2 pr-3 py-1.5 rounded-2xl text-xs font-semibold transition shadow-sm">
+            <span id="hud-avatar" class="text-base leading-none">🧑‍🔬</span>
+            <div class="text-left leading-tight">
+              <div id="hud-name" class="font-bold max-w-[95px] sm:max-w-[130px] truncate">Siswa Tamu</div>
+              <div id="hud-class" class="text-[10px] text-sky-300 font-medium">VIII-A</div>
+            </div>
+            <i data-lucide="pencil" class="w-3 h-3 text-slate-400 ml-0.5"></i>
+          </button>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- NAVIGASI TAB MODERN                                               -->
+      <!-- ================================================================= -->
+      <nav class="mt-3 grid grid-cols-2 sm:grid-cols-4 gap-2" role="tablist">
+        <button onclick="switchTab('materi')" id="tab-btn-materi"
+          class="tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border">
+          <i data-lucide="book-open-check" class="w-4 h-4 shrink-0"></i>
+          <span>1. Eksplorasi Materi</span>
+        </button>
+
+        <button onclick="switchTab('simulasi')" id="tab-btn-simulasi"
+          class="tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border">
+          <i data-lucide="flask-round" class="w-4 h-4 shrink-0"></i>
+          <span>2. Simulasi Lab Virtual</span>
+        </button>
+
+        <button onclick="switchTab('tantangan')" id="tab-btn-tantangan"
+          class="tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border">
+          <i data-lucide="calculator" class="w-4 h-4 shrink-0"></i>
+          <span>3. Tantangan Hitung</span>
+        </button>
+
+        <button onclick="switchTab('evaluasi')" id="tab-btn-evaluasi"
+          class="tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border">
+          <i data-lucide="trophy" class="w-4 h-4 shrink-0"></i>
+          <span>4. Evaluasi & Rapor</span>
+        </button>
+      </nav>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- KONTEN UTAMA (4 TAB)                                                  -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6">
+
+    <!-- =================================================================== -->
+    <!-- TAB 1: EKSPLORASI MATERI INTERAKTIF                                 -->
+    <!-- =================================================================== -->
+    <section id="tab-materi" class="tab-panel space-y-6 animate-pop">
+      <!-- Banner Pengantar -->
+      <div class="rounded-3xl bg-gradient-to-r from-sky-600 via-blue-600 to-indigo-700 text-white p-6 sm:p-8 shadow-xl shadow-sky-600/15 relative overflow-hidden">
+        <div class="relative z-10 max-w-3xl">
+          <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-white/15 backdrop-blur-sm text-xs font-bold mb-3">
+            <i data-lucide="sparkles" class="w-3.5 h-3.5 text-amber-300"></i> Modul Pembelajaran Interaktif • Bab Tekanan Zat
+          </span>
+          <h1 class="text-2xl sm:text-3xl font-extrabold tracking-tight mb-2">Mengapa Paku Runcing Mudah Menancap, Sedangkan Sepatu Salju Tidak Tenggelam?</h1>
+          <p class="text-sky-100 text-sm sm:text-base leading-relaxed">
+            Eksplorasi tiga konsep utama tekanan pada zat padat, zat cair (tekanan hidrostatis), dan Hukum Pascal. Selesaikan <strong>Mini Cek Pemahaman</strong> di tiap kartu untuk meraih <span class="font-bold text-amber-300">+20 XP</span>!
+          </p>
+        </div>
+        <div class="hidden lg:flex absolute right-8 top-1/2 -translate-y-1/2 w-32 h-32 rounded-3xl bg-white/10 backdrop-blur-md items-center justify-center text-6xl animate-float">
+          🧪
+        </div>
+      </div>
+
+      <!-- KARTU KONSEP 1: TEKANAN ZAT PADAT (P = F / A) -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- Penjelasan & Rumus -->
+          <div class="lg:col-span-6 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-sky-100 text-sky-800 text-xs font-extrabold">
+              <span>KONSEP 1</span> • <span>TEKANAN ZAT PADAT</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Gaya Tekan vs Luas Bidang Tekan</h2>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Tekanan adalah besarnya gaya yang bekerja pada setiap satuan luas bidang tekan. Semakin <strong>kecil luas permukaan (A)</strong> sentuh benda, semakin <strong>besar tekanan (P)</strong> yang dihasilkan untuk gaya (F) yang sama!
+            </p>
+
+            <!-- Kotak Rumus -->
+            <div class="p-4 rounded-2xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-sky-400 font-bold">Rumus Tekanan Zat Padat</div>
+                <div class="text-2xl font-mono font-extrabold text-amber-300 mt-0.5">P = F / A</div>
+              </div>
+              <div class="text-xs text-slate-300 space-y-0.5">
+                <div><strong>P</strong> = Tekanan (Pa atau N/m²)</div>
+                <div><strong>F</strong> = Gaya tekan (Newton / N)</div>
+                <div><strong>A</strong> = Luas bidang tekan (m²)</div>
+              </div>
+            </div>
+
+            <!-- Mini Cek Pemahaman 1 -->
+            <div id="mini-quiz-1" class="p-4 rounded-2xl bg-sky-50/80 border border-sky-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-sky-900 flex items-center gap-1.5">
+                  <i data-lucide="help-circle" class="w-4 h-4 text-sky-600"></i> Mini Cek Pemahaman (+20 XP)
+                </span>
+                <span id="mq1-status" class="text-xs font-bold text-slate-500">Belum terjawab</span>
+              </div>
+              <p class="text-xs sm:text-sm font-semibold text-slate-800">
+                Bebek memiliki selaput pada kakinya sehingga mudah berjalan di atas lumpur dibandingkan ayam karena...
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button onclick="checkMiniQuiz(1, true, this)" class="mq1-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-sky-100 border border-sky-200 text-xs font-semibold transition">
+                  A. Luas permukaan kaki bebek lebih besar sehingga tekanannya lebih kecil
+                </button>
+                <button onclick="checkMiniQuiz(1, false, this)" class="mq1-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-sky-100 border border-sky-200 text-xs font-semibold transition">
+                  B. Berat badan bebek jauh lebih ringan daripada ayam
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Perbandingan Interaktif: Sepatu Hak Tinggi vs Sepatu Salju -->
+          <div class="lg:col-span-6 bg-gradient-to-b from-sky-50 to-indigo-50/60 rounded-2xl p-5 border border-sky-100">
+            <div class="flex items-center justify-between mb-3">
+              <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-800">Eksperimen Interaktif: Sepatu di Atas Salju</span>
+              <span class="text-xs font-mono font-bold text-slate-600">Massa Siswa = 50 kg (F = 500 N)</span>
+            </div>
+
+            <!-- Tombol Pilihan Sepatu -->
+            <div class="grid grid-cols-2 gap-2.5 mb-4">
+              <button id="btn-shoe-heel" onclick="setShoeMode('heel')"
+                class="p-3 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                <span>👠</span> Sepatu Hak Tinggi (A = 0,002 m²)
+              </button>
+              <button id="btn-shoe-snow" onclick="setShoeMode('snow')"
+                class="p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition">
+                <span>🎿</span> Sepatu Salju Lebar (A = 0,05 m²)
+              </button>
+            </div>
+
+            <!-- SVG Ilustrasi Dinamis Salju -->
+            <div class="bg-white rounded-2xl p-4 border border-sky-100 shadow-inner">
+              <svg id="shoe-svg" viewBox="0 0 400 185" class="w-full h-44">
+                <!-- Langit & Awan -->
+                <rect x="0" y="0" width="400" height="120" fill="#e0f2fe" rx="10" />
+                <circle cx="55" cy="32" r="14" fill="#ffffff" opacity="0.8" />
+                <circle cx="72" cy="30" r="18" fill="#ffffff" opacity="0.8" />
+                <circle cx="90" cy="34" r="12" fill="#ffffff" opacity="0.8" />
+
+                <!-- Lapisan Salju -->
+                <rect x="0" y="110" width="400" height="75" fill="#f8fafc" stroke="#cbd5e1" stroke-width="2" />
+                <text x="15" y="172" fill="#64748b" font-size="11" font-weight="bold">Permukaan Salju Lunak (Batas Amblas: 25.000 Pa)</text>
+
+                <!-- Grup Sepatu & Jejak Amblas -->
+                <g id="shoe-visual-group" transform="translate(0, 26)">
+                  <!-- Panah Gaya F -->
+                  <line x1="200" y1="8" x2="200" y2="52" stroke="#ef4444" stroke-width="4" />
+                  <polygon points="193,48 207,48 200,60" fill="#ef4444" />
+                  <text x="212" y="34" fill="#dc2626" font-size="12" font-weight="bold">F = 500 N</text>
+
+                  <!-- Sepatu Hak Tinggi (Default aktif) -->
+                  <g id="heel-shape">
+                    <path d="M165,65 L195,65 L218,90 L235,90 L235,102 L205,102 L185,82 L175,82 L175,112 L165,112 Z" fill="#e11d48" />
+                    <rect x="160" y="112" width="80" height="6" fill="#fda4af" rx="3" />
+                  </g>
+
+                  <!-- Sepatu Salju (Tersembunyi saat heel aktif) -->
+                  <g id="snow-shape" style="display:none;">
+                    <rect x="130" y="72" width="140" height="14" rx="7" fill="#0284c7" />
+                    <path d="M165,52 L225,52 L235,72 L160,72 Z" fill="#38bdf8" />
+                    <line x1="140" y1="86" x2="260" y2="86" stroke="#0369a1" stroke-width="3" stroke-dasharray="6,4" />
+                  </g>
+                </g>
+              </svg>
+
+              <div id="shoe-feedback" class="mt-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 font-semibold">
+                ⚠️ Tekanan P = 500 N / 0,002 m² = <span class="font-mono font-extrabold">250.000 Pa</span>! Tekanan sangat besar sehingga hak sepatu <strong>amblas dalam ke salju</strong>.
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KARTU KONSEP 2: TEKANAN HIDROSTATIS (Ph = rho * g * h) -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <!-- Visual Laut & Penyelam -->
+          <div class="lg:col-span-5 order-2 lg:order-1 bg-gradient-to-b from-cyan-500 via-blue-700 to-slate-900 rounded-2xl p-5 text-white relative overflow-hidden">
+            <div class="flex items-center justify-between text-xs font-bold text-cyan-100 mb-2">
+              <span>🌊 Permukaan Laut (h = 0 m)</span>
+              <span>Tekanan Makin Besar 👇</span>
+            </div>
+            <svg viewBox="0 0 320 200" class="w-full h-44">
+              <!-- Gelombang Permukaan -->
+              <path d="M0,20 Q40,10 80,20 T160,20 T240,20 T320,20 L320,200 L0,200 Z" fill="rgba(255,255,255,0.08)" />
+              <!-- Garis Kedalaman -->
+              <line x1="45" y1="20" x2="45" y2="165" stroke="#fde047" stroke-width="2" stroke-dasharray="4,4" />
+              <circle cx="45" cy="20" r="4" fill="#fde047" />
+              <circle cx="45" cy="165" r="4" fill="#fde047" />
+              <text x="54" y="96" fill="#fef08a" font-size="12" font-weight="bold">Kedalaman (h)</text>
+
+              <!-- Ilustrasi Penyelam -->
+              <g transform="translate(155, 130)">
+                <ellipse cx="45" cy="25" rx="34" ry="13" fill="#f97316" />
+                <circle cx="82" cy="23" r="11" fill="#fde047" />
+                <rect x="76" y="18" width="12" height="7" rx="2" fill="#0ea5e9" />
+                <polygon points="12,25 -6,15 -6,35" fill="#1e293b" />
+                <!-- Gelembung -->
+                <circle cx="95" cy="6" r="3" fill="#bae6fd" opacity="0.8" />
+                <circle cx="102" cy="-6" r="4.5" fill="#bae6fd" opacity="0.7" />
+                <circle cx="96" cy="-19" r="2.5" fill="#bae6fd" opacity="0.6" />
+              </g>
+
+              <!-- Panah Tekanan dari Segala Arah -->
+              <text x="150" y="185" fill="#e0f2fe" font-size="11" font-weight="bold">Telinga penyelam terasa tertekan makin dalam menyelam!</text>
+            </svg>
+          </div>
+
+          <!-- Penjelasan & Mini Quiz 2 -->
+          <div class="lg:col-span-7 order-1 lg:order-2 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-cyan-100 text-cyan-800 text-xs font-extrabold">
+              <span>KONSEP 2</span> • <span>TEKANAN HIDROSTATIS</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Tekanan di Dalam Zat Cair Diam</h2>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Tekanan hidrostatis disebabkan oleh berat zat cair di atas suatu titik. Semakin <strong>dalam posisi benda (h)</strong> dari permukaan dan semakin besar <strong>massa jenis zat cair (ρ)</strong>, semakin besar pula tekanannya—dan menekan ke <strong>segala arah</strong>!
+            </p>
+
+            <div class="p-4 rounded-2xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-cyan-400 font-bold">Rumus Tekanan Hidrostatis</div>
+                <div class="text-2xl font-mono font-extrabold text-cyan-300 mt-0.5">Ph = ρ × g × h</div>
+              </div>
+              <div class="text-xs text-slate-300 space-y-0.5">
+                <div><strong>Ph</strong> = Tekanan hidrostatis (Pa)</div>
+                <div><strong>ρ</strong> (rho) = Massa jenis zat cair (kg/m³)</div>
+                <div><strong>g</strong> = Percepatan gravitasi (10 m/s²)</div>
+                <div><strong>h</strong> = Kedalaman dari permukaan (m)</div>
+              </div>
+            </div>
+
+            <!-- Mini Cek Pemahaman 2 -->
+            <div id="mini-quiz-2" class="p-4 rounded-2xl bg-cyan-50/80 border border-cyan-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-cyan-900 flex items-center gap-1.5">
+                  <i data-lucide="help-circle" class="w-4 h-4 text-cyan-600"></i> Mini Cek Pemahaman (+20 XP)
+                </span>
+                <span id="mq2-status" class="text-xs font-bold text-slate-500">Belum terjawab</span>
+              </div>
+              <p class="text-xs sm:text-sm font-semibold text-slate-800">
+                Mengapa dinding bendungan air selalu dibuat jauh lebih tebal di bagian dasar dibandingkan bagian atasnya?
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button onclick="checkMiniQuiz(2, false, this)" class="mq2-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-cyan-100 border border-cyan-200 text-xs font-semibold transition">
+                  A. Agar menghemat biaya semen di bagian atas
+                </button>
+                <button onclick="checkMiniQuiz(2, true, this)" class="mq2-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-cyan-100 border border-cyan-200 text-xs font-semibold transition">
+                  B. Karena tekanan hidrostatis air paling besar berada di dasar bendungan
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- KARTU KONSEP 3: HUKUM PASCAL (F1 / A1 = F2 / A2) -->
+      <div class="bg-white rounded-3xl border border-slate-200/80 shadow-sm overflow-hidden">
+        <div class="p-6 sm:p-7 grid grid-cols-1 lg:grid-cols-12 gap-6 items-center">
+          <div class="lg:col-span-7 space-y-4">
+            <div class="inline-flex items-center gap-2 px-3 py-1 rounded-xl bg-indigo-100 text-indigo-800 text-xs font-extrabold">
+              <span>KONSEP 3</span> • <span>HUKUM PASCAL</span>
+            </div>
+            <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Mengangkat Mobil Berat dengan Gaya Kecil!</h2>
+            <p class="text-sm text-slate-600 leading-relaxed">
+              Blaise Pascal menemukan bahwa <em>"Tekanan yang diberikan pada zat cair dalam ruang tertutup akan diteruskan ke segala arah dengan sama besar."</em> Prinsip inilah yang digunakan pada <strong>dongkrak hidrolik</strong> dan <strong>rem cakram</strong>.
+            </p>
+
+            <div class="p-4 rounded-2xl bg-slate-900 text-white flex flex-wrap items-center justify-between gap-4">
+              <div>
+                <div class="text-[11px] uppercase tracking-wider text-indigo-400 font-bold">Persamaan Hukum Pascal</div>
+                <div class="text-2xl font-mono font-extrabold text-indigo-300 mt-0.5">F₁ / A₁ = F₂ / A₂</div>
+              </div>
+              <div class="text-xs text-slate-300 space-y-0.5">
+                <div><strong>F₁, F₂</strong> = Gaya pada piston kecil & besar (N)</div>
+                <div><strong>A₁, A₂</strong> = Luas penampang piston 1 & 2 (m² / cm²)</div>
+                <div class="text-amber-300">Tips: Satuan A₁ dan A₂ boleh cm² asal keduanya sama!</div>
+              </div>
+            </div>
+
+            <!-- Mini Cek Pemahaman 3 -->
+            <div id="mini-quiz-3" class="p-4 rounded-2xl bg-indigo-50/80 border border-indigo-200 space-y-2.5">
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-extrabold text-indigo-900 flex items-center gap-1.5">
+                  <i data-lucide="help-circle" class="w-4 h-4 text-indigo-600"></i> Mini Cek Pemahaman (+20 XP)
+                </span>
+                <span id="mq3-status" class="text-xs font-bold text-slate-500">Belum terjawab</span>
+              </div>
+              <p class="text-xs sm:text-sm font-semibold text-slate-800">
+                Jika luas penampang piston besar (A₂) dibuat 10 kali lebih luas daripada piston kecil (A₁), maka gaya angkat F₂ yang dihasilkan adalah...
+              </p>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                <button onclick="checkMiniQuiz(3, true, this)" class="mq3-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold transition">
+                  A. 10 kali lebih besar dari gaya tekan F₁
+                </button>
+                <button onclick="checkMiniQuiz(3, false, this)" class="mq3-btn text-left px-3 py-2 rounded-xl bg-white hover:bg-indigo-100 border border-indigo-200 text-xs font-semibold transition">
+                  B. Sama besar dengan gaya tekan F₁
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <!-- Visual Ilustrasi Bejana U Hidrolik -->
+          <div class="lg:col-span-5 bg-indigo-50/70 rounded-2xl p-5 border border-indigo-100">
+            <svg viewBox="0 0 340 200" class="w-full h-44">
+              <!-- Pipa U -->
+              <path d="M55,65 L55,165 Q55,180 70,180 L260,180 Q285,180 285,165 L285,65 L215,65 L215,140 L95,140 L95,65 Z"
+                fill="#38bdf8" stroke="#0369a1" stroke-width="3" />
+              <!-- Piston Kecil A1 -->
+              <rect x="57" y="55" width="36" height="12" fill="#475569" rx="2" />
+              <rect x="71" y="25" width="8" height="30" fill="#64748b" />
+              <polygon points="65,20 85,20 75,32" fill="#ef4444" />
+              <text x="35" y="16" fill="#dc2626" font-size="11" font-weight="bold">F₁ Kecil (A₁)</text>
+
+              <!-- Piston Besar A2 -->
+              <rect x="217" y="55" width="66" height="12" fill="#475569" rx="2" />
+              <rect x="245" y="30" width="10" height="25" fill="#64748b" />
+              <!-- Mobil Mini -->
+              <rect x="222" y="12" width="56" height="16" rx="5" fill="#f59e0b" />
+              <circle cx="234" cy="29" r="5" fill="#1e293b" />
+              <circle cx="266" cy="29" r="5" fill="#1e293b" />
+              <text x="208" y="8" fill="#0369a1" font-size="11" font-weight="bold">F₂ Besar (A₂)</text>
+
+              <!-- Panah Tekanan Diteruskan -->
+              <text x="115" y="166" fill="#ffffff" font-size="11" font-weight="bold">Tekanan P₁ = P₂ Diteruskan!</text>
+            </svg>
+            <div class="mt-2 text-center">
+              <button onclick="switchTab('simulasi')"
+                class="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold transition shadow-sm">
+                <i data-lucide="play" class="w-3.5 h-3.5"></i> Coba Langsung di Simulasi Lab Virtual
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 2: SIMULASI LAB VIRTUAL (HTML5 CANVAS INTERAKTIF REAL-TIME)     -->
+    <!-- =================================================================== -->
+    <section id="tab-simulasi" class="tab-panel hidden space-y-6 animate-pop">
+      <!-- Switcher Sub-Simulasi -->
+      <div class="bg-white p-3 rounded-3xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-3">
+        <div class="flex items-center gap-2 px-2">
+          <span class="w-8 h-8 rounded-xl bg-sky-100 text-sky-700 flex items-center justify-center">
+            <i data-lucide="microscope" class="w-4 h-4"></i>
+          </span>
+          <div>
+            <h2 class="text-sm font-extrabold text-slate-900">Pilih Meja Praktikum Virtual</h2>
+            <p class="text-xs text-slate-500">Ubah variabel & amati perubahan fisika secara real-time</p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 w-full sm:w-auto">
+          <button id="subsim-btn-hidro" onclick="switchSubSim('hidro')"
+            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-sky-600 text-white shadow-sm transition flex items-center justify-center gap-2">
+            <span>💧</span> A. Tangki Hidrostatis
+          </button>
+          <button id="subsim-btn-pascal" onclick="switchSubSim('pascal')"
+            class="px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center justify-center gap-2">
+            <span>🚗</span> B. Dongkrak Hidrolik
+          </button>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- SUB-SIMULASI A: TANGKI TEKANAN HIDROSTATIS                      -->
+      <!-- =============================================================== -->
+      <div id="subsim-hidro" class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Area Canvas Animasi -->
+        <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col">
+          <div class="flex items-center justify-between mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-sky-700">Visualisasi Tangki & Pancaran Air</span>
+            <span class="text-[11px] bg-sky-50 text-sky-800 px-2.5 py-1 rounded-full font-semibold border border-sky-200">
+              💡 Geser sensor kuning di tangki atau pakai slider!
+            </span>
+          </div>
+          <div class="relative flex-1 min-h-[340px] bg-slate-900 rounded-2xl overflow-hidden">
+            <canvas id="canvas-hidro" class="sim-canvas h-[360px] sm:h-[400px]"></canvas>
+          </div>
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600 bg-slate-50 p-3 rounded-2xl border border-slate-100">
+            <span><strong>Observasi:</strong> Lubang paling bawah memancar paling jauh karena <strong>h</strong> paling besar!</span>
+            <button id="btn-toggle-leaks" onclick="toggleTankLeaks()"
+              class="px-3 py-1.5 rounded-xl bg-sky-600 hover:bg-sky-700 text-white font-bold transition">
+              Tutup / Buka Lubang Pancaran
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel Kontrol & Pembacaan Sensor -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Pembacaan Manometer Digital -->
+          <div class="bg-slate-900 text-white p-5 rounded-3xl shadow-lg border border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-cyan-400">Manometer Digital Real-Time</span>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-300 text-[11px] font-mono font-bold">g = 10 m/s²</span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 my-3">
+              <div class="bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Tekanan (Pascal)</div>
+                <div id="hidro-out-pa" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-300 mt-0.5">50.000 Pa</div>
+              </div>
+              <div class="bg-slate-800/90 p-3.5 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Tekanan (kPa)</div>
+                <div id="hidro-out-kpa" class="text-xl sm:text-2xl font-mono font-extrabold text-cyan-300 mt-0.5">50,00 kPa</div>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/60 p-3 rounded-2xl font-mono text-xs text-slate-200 border border-slate-700/70">
+              <div class="text-slate-400 mb-1">Perhitungan Otomatis:</div>
+              <div id="hidro-formula-live" class="text-sky-300 font-bold">Ph = 1000 × 10 × 5,0 = 50.000 Pa</div>
+            </div>
+          </div>
+
+          <!-- Kontrol Variabel -->
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+            <div>
+              <div class="flex justify-between items-center mb-2">
+                <label class="text-xs font-extrabold uppercase tracking-wider text-slate-700">1. Kedalaman Sensor (h)</label>
+                <span id="hidro-depth-label" class="px-2.5 py-1 rounded-xl bg-amber-100 text-amber-900 font-mono font-extrabold text-xs">5,0 m</span>
+              </div>
+              <input type="range" id="slider-hidro-depth" min="0" max="10" step="0.5" value="5" oninput="updateHidroFromSlider(this.value)" class="w-full" />
+              <div class="flex justify-between text-[11px] text-slate-400 font-mono mt-1">
+                <span>0 m (Permukaan)</span>
+                <span>5 m</span>
+                <span>10 m (Dasar)</span>
+              </div>
+            </div>
+
+            <div>
+              <label class="block text-xs font-extrabold uppercase tracking-wider text-slate-700 mb-2">2. Jenis Zat Cair (Massa Jenis ρ)</label>
+              <div class="grid grid-cols-1 gap-2">
+                <button onclick="setLiquidType(1000, 'Air Tawar', '#0ea5e9', this)"
+                  class="liquid-btn p-3 rounded-2xl border-2 border-sky-600 bg-sky-50 text-left flex items-center justify-between transition">
+                  <div>
+                    <div class="text-xs font-extrabold text-slate-900">💧 Air Tawar</div>
+                    <div class="text-[11px] text-slate-500">Air sungai / kolam murni</div>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-sky-700">ρ = 1.000 kg/m³</span>
+                </button>
+
+                <button onclick="setLiquidType(1025, 'Air Laut', '#0369a1', this)"
+                  class="liquid-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-left flex items-center justify-between transition">
+                  <div>
+                    <div class="text-xs font-extrabold text-slate-900">🌊 Air Laut</div>
+                    <div class="text-[11px] text-slate-500">Mengandung garam (lebih rapat)</div>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-blue-800">ρ = 1.025 kg/m³</span>
+                </button>
+
+                <button onclick="setLiquidType(800, 'Minyak', '#eab308', this)"
+                  class="liquid-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-left flex items-center justify-between transition">
+                  <div>
+                    <div class="text-xs font-extrabold text-slate-900">🛢️ Minyak</div>
+                    <div class="text-[11px] text-slate-500">Massa jenis lebih ringan dari air</div>
+                  </div>
+                  <span class="font-mono text-xs font-bold text-amber-700">ρ = 800 kg/m³</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- =============================================================== -->
+      <!-- SUB-SIMULASI B: DONGKRAK HIDROLIK (HUKUM PASCAL)                -->
+      <!-- =============================================================== -->
+      <div id="subsim-pascal" class="hidden grid grid-cols-1 lg:grid-cols-12 gap-6">
+        <!-- Area Canvas Dongkrak Hidrolik -->
+        <div class="lg:col-span-7 bg-white p-4 sm:p-5 rounded-3xl border border-slate-200 shadow-sm flex flex-col">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-700">Simulasi Dongkrak Hidrolik</span>
+            <!-- Pilihan Beban -->
+            <div class="flex items-center gap-1.5">
+              <button onclick="setPascalLoad('box', 500, 'Kotak Kayu', this)"
+                class="load-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-600 text-white transition">
+                📦 Kotak (500 N)
+              </button>
+              <button onclick="setPascalLoad('moto', 1500, 'Motor', this)"
+                class="load-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                🏍️ Motor (1.500 N)
+              </button>
+              <button onclick="setPascalLoad('car', 10000, 'Mobil', this)"
+                class="load-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition">
+                🚗 Mobil (10.000 N)
+              </button>
+            </div>
+          </div>
+
+          <div class="relative flex-1 min-h-[340px] bg-slate-900 rounded-2xl overflow-hidden">
+            <canvas id="canvas-pascal" class="sim-canvas h-[360px] sm:h-[400px]"></canvas>
+          </div>
+
+          <div class="mt-3 flex flex-wrap items-center justify-between gap-2 bg-indigo-50 p-3 rounded-2xl border border-indigo-100">
+            <div id="pascal-status-text" class="text-xs font-bold text-indigo-900">
+              Tekan tombol di samping untuk menekan tuas piston F₁!
+            </div>
+            <button id="btn-press-piston" onclick="triggerPascalPress()"
+              class="px-4 py-2 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-extrabold shadow-md transition active:scale-95">
+              ⬇️ Tekan Tuas Hidrolik (F₁)
+            </button>
+          </div>
+        </div>
+
+        <!-- Panel Kontrol Slider Hukum Pascal -->
+        <div class="lg:col-span-5 space-y-4">
+          <!-- Hasil Perhitungan Gaya Angkat F2 -->
+          <div class="bg-slate-900 text-white p-5 rounded-3xl shadow-lg border border-slate-800">
+            <div class="flex items-center justify-between mb-2">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">Output Gaya Angkat (F₂)</span>
+              <span id="pascal-badge-lift" class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold">
+                ✅ Beban Terangkat!
+              </span>
+            </div>
+
+            <div class="grid grid-cols-2 gap-3 my-3">
+              <div class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Gaya Angkat F₂</div>
+                <div id="pascal-out-f2" class="text-xl sm:text-2xl font-mono font-extrabold text-emerald-400 mt-0.5">2.000 N</div>
+              </div>
+              <div class="bg-slate-800 p-3.5 rounded-2xl border border-slate-700">
+                <div class="text-[11px] text-slate-400">Berat Beban (W)</div>
+                <div id="pascal-out-load" class="text-xl sm:text-2xl font-mono font-extrabold text-amber-300 mt-0.5">500 N</div>
+              </div>
+            </div>
+
+            <div class="bg-slate-800/60 p-3 rounded-2xl font-mono text-xs text-slate-200 border border-slate-700/70">
+              <div class="text-slate-400 mb-1">Rumus: F₂ = F₁ × (A₂ / A₁)</div>
+              <div id="pascal-formula-live" class="text-indigo-300 font-bold">F₂ = 200 × (100 / 10) = 2.000 N</div>
+            </div>
+          </div>
+
+          <!-- Slider Variabel F1, A1, A2 -->
+          <div class="bg-white p-5 rounded-3xl border border-slate-200 shadow-sm space-y-4">
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-xs font-extrabold text-slate-700">1. Gaya Tekan Piston Kecil (F₁)</label>
+                <span id="pascal-f1-label" class="px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-800 font-mono font-extrabold text-xs">200 N</span>
+              </div>
+              <input type="range" id="slider-pascal-f1" min="50" max="1000" step="50" value="200" oninput="updatePascalParams()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-xs font-extrabold text-slate-700">2. Luas Penampang Kecil (A₁)</label>
+                <span id="pascal-a1-label" class="px-2.5 py-0.5 rounded-lg bg-sky-100 text-sky-800 font-mono font-extrabold text-xs">10 cm²</span>
+              </div>
+              <input type="range" id="slider-pascal-a1" min="5" max="50" step="5" value="10" oninput="updatePascalParams()" class="w-full" />
+            </div>
+
+            <div>
+              <div class="flex justify-between items-center mb-1.5">
+                <label class="text-xs font-extrabold text-slate-700">3. Luas Penampang Besar (A₂)</label>
+                <span id="pascal-a2-label" class="px-2.5 py-0.5 rounded-lg bg-indigo-100 text-indigo-800 font-mono font-extrabold text-xs">100 cm²</span>
+              </div>
+              <input type="range" id="slider-pascal-a2" min="50" max="500" step="25" value="100" oninput="updatePascalParams()" class="w-full" />
+            </div>
+
+            <div class="p-3 rounded-2xl bg-amber-50 border border-amber-200 text-xs text-amber-900">
+              <strong>Tantangan Lab:</strong> Pilih beban <strong>Mobil (10.000 N)</strong>, lalu atur F₁, A₁, dan A₂ agar F₂ ≥ 10.000 N sehingga mobil berhasil terangkat!
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 3: TANTANGAN HITUNG (GENERATOR SOAL DINAMIS)                    -->
+    <!-- =================================================================== -->
+    <section id="tab-tantangan" class="tab-panel hidden space-y-6 animate-pop">
+      <div class="max-w-3xl mx-auto space-y-5">
+        <!-- Header & Filter Topik -->
+        <div class="bg-white p-6 rounded-3xl border border-slate-200 shadow-sm">
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+            <div>
+              <span class="text-xs font-extrabold uppercase tracking-wider text-indigo-600">Latihan Numerik Aktif</span>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-slate-900">Tantangan Hitung Fisika (+50 XP / Soal)</h2>
+            </div>
+            <div class="flex items-center gap-2 bg-emerald-50 border border-emerald-200 px-3 py-1.5 rounded-2xl">
+              <span class="text-xs font-bold text-emerald-800">Soal Selesai:</span>
+              <span id="challenge-solved-count" class="font-mono font-extrabold text-sm text-emerald-700">0</span>
+            </div>
+          </div>
+
+          <!-- Pilih Kategori Generator -->
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+            <div class="flex flex-wrap gap-1.5">
+              <button onclick="setChallengeTopic('all', this)" class="topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white">Semua Topik</button>
+              <button onclick="setChallengeTopic('padat', this)" class="topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Tekanan Padat</button>
+              <button onclick="setChallengeTopic('hidro', this)" class="topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Hidrostatis</button>
+              <button onclick="setChallengeTopic('pascal', this)" class="topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200">Hukum Pascal</button>
+            </div>
+            <button onclick="generateMathChallenge()"
+              class="px-4 py-2 rounded-xl bg-sky-600 hover:bg-sky-700 text-white text-xs font-extrabold flex items-center gap-1.5 shadow-sm transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Soal Baru
+            </button>
+          </div>
+        </div>
+
+        <!-- Kartu Soal Dinamis -->
+        <div class="bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm space-y-5">
+          <div class="flex items-center justify-between">
+            <span id="challenge-badge-topic" class="px-3 py-1 rounded-xl bg-sky-100 text-sky-800 text-xs font-extrabold">Tekanan Hidrostatis</span>
+            <span class="text-xs font-mono text-slate-400">Gunakan g = 10 m/s²</span>
+          </div>
+
+          <p id="challenge-question-text" class="text-base sm:text-lg font-bold text-slate-900 leading-relaxed">
+            Memuat soal...
+          </p>
+
+          <!-- Input Jawaban Numerik -->
+          <form onsubmit="checkChallengeAnswer(event)" class="space-y-4">
+            <div>
+              <label class="block text-xs font-bold uppercase tracking-wider text-slate-500 mb-1.5">Masukkan Jawaban Angka Saja:</label>
+              <div class="flex flex-col sm:flex-row gap-3">
+                <div class="relative flex-1">
+                  <input type="number" step="any" id="challenge-answer-input" required placeholder="Ketik hasil perhitunganmu..."
+                    class="w-full px-4 py-3.5 rounded-2xl border-2 border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/15 outline-none font-mono text-base font-bold transition" />
+                  <span id="challenge-unit-label" class="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-mono font-bold text-slate-400 bg-slate-100 px-2.5 py-1 rounded-lg">Pa</span>
+                </div>
+                <button type="submit" id="btn-submit-challenge"
+                  class="px-6 py-3.5 rounded-2xl bg-gradient-to-r from-indigo-600 to-blue-600 hover:from-indigo-500 hover:to-blue-500 text-white font-extrabold text-sm shadow-md transition">
+                  Periksa Jawaban
+                </button>
+              </div>
+            </div>
+          </form>
+
+          <!-- Tombol Petunjuk Langkah -->
+          <div class="flex items-center justify-between pt-2">
+            <button type="button" onclick="toggleChallengeHint()"
+              class="inline-flex items-center gap-1.5 text-xs font-extrabold text-amber-700 hover:text-amber-800 bg-amber-50 hover:bg-amber-100 px-3.5 py-2 rounded-xl border border-amber-200 transition">
+              <i data-lucide="lightbulb" class="w-4 h-4 text-amber-500"></i> Lihat Petunjuk Langkah
+            </button>
+            <span class="text-[11px] text-slate-400">Toleransi pembulatan ±2% diterima otomatis</span>
+          </div>
+
+          <!-- Kotak Petunjuk (Tersembunyi Awalnya) -->
+          <div id="challenge-hint-box" class="hidden p-4 rounded-2xl bg-amber-50/80 border border-amber-200 text-xs sm:text-sm text-amber-950 space-y-1.5">
+            <div class="font-extrabold text-amber-800">💡 Petunjuk Langkah Penyelesaian:</div>
+            <div id="challenge-hint-text" class="leading-relaxed"></div>
+          </div>
+
+          <!-- Kotak Hasil & Pembahasan Lengkap -->
+          <div id="challenge-feedback-box" class="hidden p-5 rounded-2xl border space-y-2 animate-pop">
+            <div id="challenge-feedback-title" class="font-extrabold text-base"></div>
+            <div id="challenge-solution-steps" class="text-xs sm:text-sm font-mono bg-white/80 p-3.5 rounded-xl border border-slate-200/80 whitespace-pre-line leading-relaxed text-slate-800"></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =================================================================== -->
+    <!-- TAB 4: EVALUASI PEMAHAMAN & RAPOR HASIL BELAJAR                     -->
+    <!-- =================================================================== -->
+    <section id="tab-evaluasi" class="tab-panel hidden space-y-6 animate-pop">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        <!-- Kolom Kiri: Area Kuis Evaluasi 8 Soal -->
+        <div class="lg:col-span-7 bg-white p-6 sm:p-7 rounded-3xl border border-slate-200 shadow-sm">
+          <!-- Screen 1: Mulai Kuis -->
+          <div id="quiz-start-screen" class="text-center py-6 space-y-5">
+            <div class="w-16 h-16 rounded-3xl bg-gradient-to-br from-amber-400 to-orange-500 text-white flex items-center justify-center mx-auto shadow-lg text-3xl">
+              🏆
+            </div>
+            <div class="space-y-2 max-w-md mx-auto">
+              <h2 class="text-2xl font-extrabold text-slate-900">Evaluasi Akhir: Tekanan Zat</h2>
+              <p class="text-sm text-slate-600">
+                Uji pemahamanmu melalui <strong>8 soal pilihan ganda</strong> (konsep & perhitungan). Kamu memiliki <strong>3 nyawa ❤️</strong> dan waktu <strong>45 detik</strong> per soal!
+              </p>
+            </div>
+            <div class="flex flex-wrap justify-center gap-3 text-xs font-bold text-slate-700">
+              <span class="px-3 py-1.5 rounded-xl bg-slate-100">📝 8 Soal Terpadu</span>
+              <span class="px-3 py-1.5 rounded-xl bg-rose-50 text-rose-700">❤️❤️❤️ 3 Nyawa</span>
+              <span class="px-3 py-1.5 rounded-xl bg-indigo-50 text-indigo-700">⚡ Hingga +160 XP</span>
+            </div>
+            <button onclick="startEvaluationQuiz()"
+              class="px-8 py-3.5 rounded-2xl bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white font-extrabold text-sm shadow-lg shadow-sky-500/25 transition">
+              Mulai Evaluasi Sekarang
+            </button>
+          </div>
+
+          <!-- Screen 2: Kuis Berlangsung -->
+          <div id="quiz-active-screen" class="hidden space-y-5">
+            <!-- Status Bar Kuis: Nomor Soal, Nyawa, Timer -->
+            <div class="flex flex-wrap items-center justify-between gap-2 pb-4 border-b border-slate-100">
+              <span id="quiz-progress-label" class="px-3 py-1 rounded-xl bg-indigo-100 text-indigo-800 text-xs font-extrabold">Soal 1 / 8</span>
+
+              <div class="flex items-center gap-3">
+                <div id="quiz-lives-display" class="text-base tracking-widest" title="Sisa Nyawa">❤️❤️❤️</div>
+                <div class="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-amber-100 text-amber-900 font-mono font-extrabold text-xs">
+                  <i data-lucide="timer" class="w-3.5 h-3.5"></i>
+                  <span id="quiz-timer-display">45s</span>
+                </div>
+              </div>
+            </div>
+
+            <!-- Pertanyaan -->
+            <h3 id="quiz-question-text" class="text-base sm:text-lg font-extrabold text-slate-900 leading-relaxed">
+              Pertanyaan kuis...
+            </h3>
+
+            <!-- Opsi Pilihan Ganda -->
+            <div id="quiz-options-container" class="space-y-2.5">
+              <!-- Diisi via JS -->
+            </div>
+
+            <!-- Umpan Balik Langsung -->
+            <div id="quiz-instant-feedback" class="hidden p-4 rounded-2xl text-xs sm:text-sm font-semibold"></div>
+
+            <!-- Tombol Lanjut -->
+            <div class="flex justify-end pt-2">
+              <button id="btn-next-quiz" onclick="nextQuizQuestion()" class="hidden px-6 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-extrabold transition">
+                Soal Berikutnya →
+              </button>
+            </div>
+          </div>
+
+          <!-- Screen 3: Ringkasan Selesai Kuis -->
+          <div id="quiz-end-screen" class="hidden text-center py-6 space-y-4">
+            <div id="quiz-end-emoji" class="text-5xl">🎉</div>
+            <h3 id="quiz-end-title" class="text-2xl font-extrabold text-slate-900">Evaluasi Selesai!</h3>
+            <p id="quiz-end-subtitle" class="text-sm text-slate-600 max-w-md mx-auto">
+              Nilai evaluasi otomatis tercatat pada Rapor Hasil Belajar di samping.
+            </p>
+            <div class="inline-flex items-center gap-4 px-6 py-3 rounded-2xl bg-sky-50 border border-sky-200">
+              <div>
+                <div class="text-[11px] font-bold uppercase text-slate-500">Skor Evaluasi</div>
+                <div id="quiz-final-score-big" class="text-3xl font-mono font-extrabold text-sky-700">100</div>
+              </div>
+              <div class="h-8 w-px bg-sky-200"></div>
+              <div>
+                <div class="text-[11px] font-bold uppercase text-slate-500">Jawaban Benar</div>
+                <div id="quiz-final-correct" class="text-xl font-mono font-extrabold text-emerald-600">8 / 8</div>
+              </div>
+            </div>
+            <div>
+              <button onclick="startEvaluationQuiz()"
+                class="px-5 py-2.5 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 text-xs font-extrabold transition">
+                🔄 Ulangi Evaluasi
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Kolom Kanan: Rapor Digital & Integrasi Google Apps Script -->
+        <div class="lg:col-span-5 space-y-4">
+          <div id="printable-report" class="bg-white p-6 rounded-3xl border-2 border-sky-200 shadow-md space-y-4">
+            <div class="flex items-center justify-between border-b border-slate-100 pb-3">
+              <div class="flex items-center gap-2.5">
+                <span id="report-avatar" class="text-3xl">🧑‍🔬</span>
+                <div>
+                  <div class="text-[10px] font-extrabold uppercase tracking-wider text-sky-600">Rapor Hasil Belajar Digital</div>
+                  <h3 id="report-name" class="text-base font-extrabold text-slate-900">Siswa Tamu</h3>
+                  <p id="report-class" class="text-xs text-slate-500 font-semibold">Kelas VIII-A • IPA Terpadu</p>
+                </div>
+              </div>
+              <span class="px-2.5 py-1 rounded-xl bg-indigo-50 text-indigo-700 font-mono text-xs font-extrabold" id="report-level">Level 1</span>
+            </div>
+
+            <!-- Statistik Utama Rapor -->
+            <div class="grid grid-cols-3 gap-2.5 text-center">
+              <div class="p-3 rounded-2xl bg-sky-50 border border-sky-100">
+                <div class="text-[11px] font-bold text-slate-500">Skor Kuis</div>
+                <div id="report-score" class="text-xl font-mono font-extrabold text-sky-700 mt-0.5">-</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-indigo-50 border border-indigo-100">
+                <div class="text-[11px] font-bold text-slate-500">Total XP</div>
+                <div id="report-xp" class="text-xl font-mono font-extrabold text-indigo-700 mt-0.5">0</div>
+              </div>
+              <div class="p-3 rounded-2xl bg-emerald-50 border border-emerald-100">
+                <div class="text-[11px] font-bold text-slate-500">Soal Hitung</div>
+                <div id="report-challenges" class="text-xl font-mono font-extrabold text-emerald-700 mt-0.5">0</div>
+              </div>
+            </div>
+
+            <!-- Daftar Lencana Diraih -->
+            <div>
+              <div class="text-xs font-extrabold text-slate-700 mb-2">Lencana yang Diraih:</div>
+              <div id="report-badges-list" class="flex flex-wrap gap-1.5">
+                <span class="text-xs text-slate-400 italic">Belum ada lencana terbuka</span>
+              </div>
+            </div>
+
+            <!-- Konfigurasi URL Google Apps Script Opsional -->
+            <div class="no-print pt-2 border-t border-slate-100 space-y-2">
+              <button type="button" onclick="toggleGasConfig()" class="text-xs font-bold text-slate-500 hover:text-sky-700 flex items-center gap-1">
+                <i data-lucide="settings" class="w-3.5 h-3.5"></i> Pengaturan URL Google Apps Script (Opsional)
+              </button>
+              <div id="gas-config-box" class="hidden space-y-1.5">
+                <input type="url" id="gas-webapp-url" placeholder="https://script.google.com/macros/s/.../exec"
+                  class="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs font-mono focus:border-sky-500 outline-none" />
+                <p class="text-[11px] text-slate-400">Kosongkan untuk menjalankan Mode Simulasi Pengiriman ke Google Sheets.</p>
+              </div>
+            </div>
+
+            <!-- Tombol Kirim & Unduh Rapor -->
+            <div class="no-print space-y-2.5 pt-1">
+              <button id="btn-send-gas" onclick="sendReportToGoogleSheets()"
+                class="w-full py-3 rounded-2xl bg-gradient-to-r from-emerald-600 to-teal-600 hover:from-emerald-500 hover:to-teal-500 text-white font-extrabold text-xs sm:text-sm shadow-md flex items-center justify-center gap-2 transition">
+                <i data-lucide="send" class="w-4 h-4"></i>
+                Kirim Nilai ke Google Sheets (Apps Script)
+              </button>
+
+              <div class="grid grid-cols-2 gap-2">
+                <button onclick="downloadReportJSON()"
+                  class="py-2.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-800 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="download" class="w-3.5 h-3.5"></i> Unduh .JSON
+                </button>
+                <button onclick="window.print()"
+                  class="py-2.5 px-3 rounded-xl bg-sky-50 hover:bg-sky-100 text-sky-800 border border-sky-200 font-bold text-xs flex items-center justify-center gap-1.5 transition">
+                  <i data-lucide="printer" class="w-3.5 h-3.5"></i> Cetak Rapor
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- FOOTER EDUKATIF                                                       -->
+  <!-- ===================================================================== -->
+  <footer class="mt-auto border-t border-slate-200/80 bg-white/70 py-4 px-4 text-center text-xs text-slate-500">
+    SciLab SMP • Media Pembelajaran Interaktif IPA Kelas VIII (Tekanan Zat & Hukum Pascal)
+  </footer>
+
+  <!-- ===================================================================== -->
+  <!-- LOGIKA JAVASCRIPT LENGKAP                                             -->
+  <!-- ===================================================================== -->
+  <script>
+    // =========================================================================
+    // 1. STATE GLOBAL & SISTEM GAMIFIKASI (LOCALSTORAGE)
+    // =========================================================================
+    const AVATARS = ['🧑‍🔬', '👩‍🔬', '🚀', '🧬', '🔭', '⚛️', '🤖', '🦊', '🦉', '🐬', '⚡', '🌟'];
+
+    const BADGE_DEFINITIONS = [
+      { id: 'explorer', icon: '🧭', title: 'Penjelajah Konsep', desc: 'Menjawab 1 Mini Cek Pemahaman materi dengan benar.' },
+      { id: 'master_concept', icon: '📚', title: 'Master Teori Tekanan', desc: 'Menyelesaikan seluruh 3 Mini Cek Pemahaman materi.' },
+      { id: 'hydro_lab', icon: '💧', title: 'Ahli Hidrostatis', desc: 'Menguji eksperimen kedalaman & jenis cairan di Lab Virtual.' },
+      { id: 'pascal_lift', icon: '🚗', title: 'Insinyur Hidrolik', desc: 'Berhasil mengangkat Mobil (10.000 N) di Dongkrak Hidrolik.' },
+      { id: 'math_wizard', icon: '🧮', title: 'Jagoan Hitung Fisika', desc: 'Menjawab benar minimal 3 soal pada Tantangan Hitung.' },
+      { id: 'quiz_champion', icon: '🏆', title: 'Juara Evaluasi IPA', desc: 'Meraih skor evaluasi akhir minimal 80.' }
+    ];
+
+    let appState = {
+      name: '',
+      studentClass: 'VIII-A',
+      avatar: '🧑‍🔬',
+      xp: 0,
+      streak: 0,
+      badges: [],
+      miniQuizzesSolved: { 1: false, 2: false, 3: false },
+      challengesSolved: 0,
+      quizHighScore: null,
+      hydroTested: false,
+      carLifted: false
+    };
+
+    // Muat state tersimpan jika ada
+    function loadState() {
+      try {
+        const saved = localStorage.getItem('scilab_tekanan_state_v1');
+        if (saved) {
+          appState = { ...appState, ...JSON.parse(saved) };
+        }
+      } catch (e) {
+        console.warn('Gagal membaca localStorage:', e);
+      }
+    }
+
+    function saveState() {
+      try {
+        localStorage.setItem('scilab_tekanan_state_v1', JSON.stringify(appState));
+      } catch (e) {
+        console.warn('Gagal menyimpan localStorage:', e);
+      }
+      updateGamificationHUD();
+    }
+
+    // =========================================================================
+    // 2. FUNGSI GAMIFIKASI: XP, LEVEL, STREAK, BADGES, TOAST
+    // =========================================================================
+    function addXP(amount, reason) {
+      const oldLevel = Math.floor(appState.xp / 100) + 1;
+      appState.xp += amount;
+      const newLevel = Math.floor(appState.xp / 100) + 1;
+
+      showToast(`+${amount} XP! ${reason}`, 'xp');
+      if (newLevel > oldLevel) {
+        setTimeout(() => {
+          showToast(`🎉 Naik ke Level ${newLevel}! Teruskan eksplorasimu!`, 'level');
+        }, 450);
+      }
+      saveState();
+    }
+
+    function unlockBadge(badgeId) {
+      if (appState.badges.includes(badgeId)) return;
+      const badge = BADGE_DEFINITIONS.find(b => b.id === badgeId);
+      if (!badge) return;
+
+      appState.badges.push(badgeId);
+      showToast(`🏅 Lencana Terbuka: ${badge.icon} ${badge.title}!`, 'badge');
+      saveState();
+    }
+
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const toast = document.createElement('div');
+      const styles = {
+        xp: 'bg-indigo-900 text-white border-indigo-500',
+        level: 'bg-gradient-to-r from-amber-500 to-orange-500 text-white border-amber-300',
+        badge: 'bg-slate-900 text-amber-300 border-amber-400',
+        success: 'bg-emerald-800 text-white border-emerald-400',
+        error: 'bg-rose-800 text-white border-rose-400',
+        info: 'bg-sky-900 text-white border-sky-400'
+      };
+      toast.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-bold animate-pop ${styles[type] || styles.info}`;
+      toast.textContent = message;
+      container.appendChild(toast);
+
+      setTimeout(() => {
+        toast.style.opacity = '0';
+        toast.style.transform = 'translateY(8px)';
+        toast.style.transition = 'all 0.25s ease';
+        setTimeout(() => toast.remove(), 260);
+      }, 3200);
+    }
+
+    function updateGamificationHUD() {
+      const level = Math.floor(appState.xp / 100) + 1;
+      const progressPercent = appState.xp % 100;
+
+      document.getElementById('hud-level').textContent = `Level ${level}`;
+      document.getElementById('hud-xp').textContent = `${appState.xp} XP`;
+      document.getElementById('hud-xp-bar').style.width = `${progressPercent}%`;
+      document.getElementById('hud-streak').textContent = appState.streak;
+      document.getElementById('hud-badge-count').textContent = `${appState.badges.length}/${BADGE_DEFINITIONS.length}`;
+
+      document.getElementById('hud-avatar').textContent = appState.avatar;
+      document.getElementById('hud-name').textContent = appState.name || 'Siswa Tamu';
+      document.getElementById('hud-class').textContent = appState.studentClass;
+
+      // Update Rapor di Tab 4
+      document.getElementById('report-avatar').textContent = appState.avatar;
+      document.getElementById('report-name').textContent = appState.name || 'Siswa Tamu';
+      document.getElementById('report-class').textContent = `Kelas ${appState.studentClass} • IPA Terpadu`;
+      document.getElementById('report-level').textContent = `Level ${level}`;
+      document.getElementById('report-score').textContent = appState.quizHighScore !== null ? appState.quizHighScore : '-';
+      document.getElementById('report-xp').textContent = appState.xp;
+      document.getElementById('report-challenges').textContent = appState.challengesSolved;
+      document.getElementById('challenge-solved-count').textContent = appState.challengesSolved;
+
+      const badgeListEl = document.getElementById('report-badges-list');
+      if (appState.badges.length === 0) {
+        badgeListEl.innerHTML = `<span class="text-xs text-slate-400 italic">Belum ada lencana terbuka</span>`;
+      } else {
+        badgeListEl.innerHTML = appState.badges.map(id => {
+          const b = BADGE_DEFINITIONS.find(item => item.id === id);
+          return b ? `<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-bold">${b.icon} ${b.title}</span>` : '';
+        }).join('');
+      }
+    }
+
+    // =========================================================================
+    // 3. MODAL PROFIL SISWA & MODAL KOLEKSI LENCANA
+    // =========================================================================
+    let selectedAvatarTemp = '🧑‍🔬';
+
+    function renderAvatarSelector() {
+      const grid = document.getElementById('avatar-selector');
+      grid.innerHTML = AVATARS.map(av => `
+        <button type="button" onclick="selectAvatar('${av}')"
+          class="avatar-choice text-2xl p-2 rounded-2xl border-2 transition ${av === selectedAvatarTemp ? 'border-sky-600 bg-sky-50 scale-105' : 'border-slate-100 hover:border-slate-300'}">
+          ${av}
+        </button>
+      `).join('');
+    }
+
+    function selectAvatar(av) {
+      selectedAvatarTemp = av;
+      renderAvatarSelector();
+    }
+
+    function toggleProfileModal(show) {
+      const modal = document.getElementById('profile-modal');
+      if (show) {
+        document.getElementById('input-student-name').value = appState.name || '';
+        document.getElementById('input-student-class').value = appState.studentClass || 'VIII-A';
+        selectedAvatarTemp = appState.avatar || '🧑‍🔬';
+        renderAvatarSelector();
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    function saveStudentProfile(e) {
+      e.preventDefault();
+      const nameVal = document.getElementById('input-student-name').value.trim();
+      const classVal = document.getElementById('input-student-class').value;
+      if (!nameVal) return;
+
+      appState.name = nameVal;
+      appState.studentClass = classVal;
+      appState.avatar = selectedAvatarTemp;
+      saveState();
+      toggleProfileModal(false);
+      showToast(`Selamat datang di SciLab SMP, ${appState.name}!`, 'success');
+    }
+
+    function toggleBadgesModal(show) {
+      const modal = document.getElementById('badges-modal');
+      if (show) {
+        const grid = document.getElementById('badges-grid');
+        grid.innerHTML = BADGE_DEFINITIONS.map(b => {
+          const unlocked = appState.badges.includes(b.id);
+          return `
+            <div class="p-3.5 rounded-2xl border flex items-start gap-3 ${unlocked ? 'bg-amber-50/70 border-amber-300' : 'bg-slate-50 border-slate-200 opacity-60'}">
+              <div class="text-3xl ${unlocked ? '' : 'grayscale'}">${b.icon}</div>
+              <div>
+                <div class="text-xs font-extrabold text-slate-900 flex items-center gap-1.5">
+                  ${b.title}
+                  ${unlocked ? '<span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-100 text-emerald-800">Diraih</span>' : '<span class="text-[10px] px-1.5 py-0.5 rounded bg-slate-200 text-slate-600">Terkunci</span>'}
+                </div>
+                <p class="text-[11px] text-slate-600 mt-0.5 leading-snug">${b.desc}</p>
+              </div>
+            </div>
+          `;
+        }).join('');
+        modal.classList.remove('hidden');
+      } else {
+        modal.classList.add('hidden');
+      }
+    }
+
+    // =========================================================================
+    // 4. NAVIGASI TAB UTAMA
+    // =========================================================================
+    function switchTab(tabName) {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      document.getElementById(`tab-${tabName}`).classList.remove('hidden');
+
+      document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.className = 'tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border bg-white text-slate-600 border-slate-200 hover:bg-sky-50 hover:text-sky-700';
+      });
+      const activeBtn = document.getElementById(`tab-btn-${tabName}`);
+      activeBtn.className = 'tab-btn flex items-center justify-center gap-2 px-3 py-2.5 rounded-2xl text-xs sm:text-sm font-bold transition border bg-gradient-to-r from-sky-600 to-indigo-600 text-white border-transparent shadow-md shadow-sky-500/20';
+
+      if (tabName === 'simulasi') {
+        resizeCanvases();
+      }
+    }
+
+    // =========================================================================
+    // 5. TAB 1: EKSPLORASI MATERI (SEPATU SALJU & MINI CEK PEMAHAMAN)
+    // =========================================================================
+    function setShoeMode(mode) {
+      const btnHeel = document.getElementById('btn-shoe-heel');
+      const btnSnow = document.getElementById('btn-shoe-snow');
+      const visualGroup = document.getElementById('shoe-visual-group');
+      const heelShape = document.getElementById('heel-shape');
+      const snowShape = document.getElementById('snow-shape');
+      const feedback = document.getElementById('shoe-feedback');
+
+      if (mode === 'heel') {
+        btnHeel.className = 'p-3 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition';
+        btnSnow.className = 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition';
+        visualGroup.setAttribute('transform', 'translate(0, 26)');
+        heelShape.style.display = 'block';
+        snowShape.style.display = 'none';
+        feedback.className = 'mt-2 p-3 rounded-xl bg-rose-50 border border-rose-200 text-xs text-rose-900 font-semibold';
+        feedback.innerHTML = '⚠️ Tekanan P = 500 N / 0,002 m² = <span class="font-mono font-extrabold">250.000 Pa</span>! Tekanan sangat besar sehingga hak sepatu <strong>amblas dalam ke salju</strong>.';
+      } else {
+        btnSnow.className = 'p-3 rounded-2xl border-2 border-sky-600 bg-sky-50 text-sky-900 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition';
+        btnHeel.className = 'p-3 rounded-2xl border-2 border-slate-200 bg-white text-slate-700 font-bold text-xs sm:text-sm flex items-center justify-center gap-2 transition';
+        visualGroup.setAttribute('transform', 'translate(0, 24)');
+        heelShape.style.display = 'none';
+        snowShape.style.display = 'block';
+        feedback.className = 'mt-2 p-3 rounded-xl bg-emerald-50 border border-emerald-200 text-xs text-emerald-900 font-semibold';
+        feedback.innerHTML = '✅ Tekanan P = 500 N / 0,05 m² = <span class="font-mono font-extrabold">10.000 Pa</span>! Karena luas bidang lebar, tekanan mengecil dan kamu <strong>aman berjalan di atas salju</strong>.';
+      }
+    }
+
+    function checkMiniQuiz(quizNum, isCorrect, btnEl) {
+      const statusEl = document.getElementById(`mq${quizNum}-status`);
+      document.querySelectorAll(`.mq${quizNum}-btn`).forEach(b => {
+        b.classList.remove('ring-2', 'ring-emerald-500', 'bg-emerald-50', 'ring-rose-500', 'bg-rose-50');
+      });
+
+      if (isCorrect) {
+        btnEl.classList.add('ring-2', 'ring-emerald-500', 'bg-emerald-50');
+        statusEl.textContent = '✅ Tepat Sekali!';
+        statusEl.className = 'text-xs font-extrabold text-emerald-600';
+
+        if (!appState.miniQuizzesSolved[quizNum]) {
+          appState.miniQuizzesSolved[quizNum] = true;
+          appState.streak += 1;
+          addXP(20, `Cek Pemahaman Konsep ${quizNum}`);
+          unlockBadge('explorer');
+
+          if (appState.miniQuizzesSolved[1] && appState.miniQuizzesSolved[2] && appState.miniQuizzesSolved[3]) {
+            unlockBadge('master_concept');
+          }
+        }
+      } else {
+        btnEl.classList.add('ring-2', 'ring-rose-500', 'bg-rose-50');
+        statusEl.textContent = '❌ Coba pilihan lain!';
+        statusEl.className = 'text-xs font-extrabold text-rose-600';
+        appState.streak = 0;
+        saveState();
+      }
+    }
+
+    function restoreMiniQuizzesUI() {
+      [1, 2, 3].forEach(num => {
+        if (appState.miniQuizzesSolved[num]) {
+          const statusEl = document.getElementById(`mq${num}-status`);
+          statusEl.textContent = '✅ Selesai (+20 XP)';
+          statusEl.className = 'text-xs font-extrabold text-emerald-600';
+        }
+      });
+    }
+
+    // =========================================================================
+    // 6. TAB 2: SIMULASI LAB VIRTUAL (CANVAS HIDROSTATIS & HUKUM PASCAL)
+    // =========================================================================
+    let activeSubSim = 'hidro';
+
+    // State Sub-simulasi A (Hidrostatis)
+    const hidroState = {
+      depth: 5.0,          // meter (0 - 10)
+      rho: 1000,           // kg/m^3
+      liquidName: 'Air Tawar',
+      liquidColor: '#0ea5e9',
+      leaksOpen: true,
+      draggingSensor: false,
+      animPhase: 0
+    };
+
+    // State Sub-simulasi B (Dongkrak Hidrolik)
+    const pascalState = {
+      f1: 200,             // N
+      a1: 10,              // cm^2
+      a2: 100,             // cm^2
+      loadType: 'box',
+      loadWeight: 500,     // N
+      loadName: 'Kotak Kayu',
+      pressProgress: 0,    // 0 -> 1 saat ditekan
+      pressing: false
+    };
+
+    function switchSubSim(sub) {
+      activeSubSim = sub;
+      const hidroEl = document.getElementById('subsim-hidro');
+      const pascalEl = document.getElementById('subsim-pascal');
+      const btnHidro = document.getElementById('subsim-btn-hidro');
+      const btnPascal = document.getElementById('subsim-btn-pascal');
+
+      if (sub === 'hidro') {
+        hidroEl.classList.remove('hidden');
+        pascalEl.classList.add('hidden');
+        btnHidro.className = 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-sky-600 text-white shadow-sm transition flex items-center justify-center gap-2';
+        btnPascal.className = 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center justify-center gap-2';
+      } else {
+        pascalEl.classList.remove('hidden');
+        hidroEl.classList.add('hidden');
+        btnPascal.className = 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-indigo-600 text-white shadow-sm transition flex items-center justify-center gap-2';
+        btnHidro.className = 'px-4 py-2.5 rounded-2xl text-xs sm:text-sm font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition flex items-center justify-center gap-2';
+      }
+      resizeCanvases();
+    }
+
+    // Kontrol Sub-simulasi A
+    function updateHidroFromSlider(val) {
+      hidroState.depth = parseFloat(val);
+      updateHidroReadout();
+    }
+
+    function setLiquidType(rho, name, color, btnEl) {
+      hidroState.rho = rho;
+      hidroState.liquidName = name;
+      hidroState.liquidColor = color;
+
+      document.querySelectorAll('.liquid-btn').forEach(b => {
+        b.className = 'liquid-btn p-3 rounded-2xl border-2 border-slate-200 bg-white hover:bg-slate-50 text-left flex items-center justify-between transition';
+      });
+      btnEl.className = 'liquid-btn p-3 rounded-2xl border-2 border-sky-600 bg-sky-50 text-left flex items-center justify-between transition';
+
+      if (!appState.hydroTested) {
+        appState.hydroTested = true;
+        unlockBadge('hydro_lab');
+      }
+      updateHidroReadout();
+    }
+
+    function toggleTankLeaks() {
+      hidroState.leaksOpen = !hidroState.leaksOpen;
+    }
+
+    function updateHidroReadout() {
+      const g = 10;
+      const ph = Math.round(hidroState.rho * g * hidroState.depth);
+      const kpa = (ph / 1000).toFixed(2).replace('.', ',');
+
+      document.getElementById('hidro-depth-label').textContent = `${hidroState.depth.toFixed(1).replace('.', ',')} m`;
+      document.getElementById('slider-hidro-depth').value = hidroState.depth;
+      document.getElementById('hidro-out-pa').textContent = `${ph.toLocaleString('id-ID')} Pa`;
+      document.getElementById('hidro-out-kpa').textContent = `${kpa} kPa`;
+      document.getElementById('hidro-formula-live').textContent =
+        `Ph = ${hidroState.rho} × 10 × ${hidroState.depth.toFixed(1).replace('.', ',')} = ${ph.toLocaleString('id-ID')} Pa`;
+    }
+
+    // Kontrol Sub-simulasi B
+    function setPascalLoad(type, weight, name, btnEl) {
+      pascalState.loadType = type;
+      pascalState.loadWeight = weight;
+      pascalState.loadName = name;
+      pascalState.pressProgress = 0;
+
+      document.querySelectorAll('.load-btn').forEach(b => {
+        b.className = 'load-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 transition';
+      });
+      btnEl.className = 'load-btn px-2.5 py-1 rounded-xl text-xs font-bold bg-indigo-600 text-white transition';
+      updatePascalParams();
+    }
+
+    function updatePascalParams() {
+      pascalState.f1 = parseFloat(document.getElementById('slider-pascal-f1').value);
+      pascalState.a1 = parseFloat(document.getElementById('slider-pascal-a1').value);
+      pascalState.a2 = parseFloat(document.getElementById('slider-pascal-a2').value);
+
+      document.getElementById('pascal-f1-label').textContent = `${pascalState.f1} N`;
+      document.getElementById('pascal-a1-label').textContent = `${pascalState.a1} cm²`;
+      document.getElementById('pascal-a2-label').textContent = `${pascalState.a2} cm²`;
+
+      const f2 = Math.round(pascalState.f1 * (pascalState.a2 / pascalState.a1));
+      const canLift = f2 >= pascalState.loadWeight;
+
+      document.getElementById('pascal-out-f2').textContent = `${f2.toLocaleString('id-ID')} N`;
+      document.getElementById('pascal-out-load').textContent = `${pascalState.loadWeight.toLocaleString('id-ID')} N`;
+      document.getElementById('pascal-formula-live').textContent =
+        `F₂ = ${pascalState.f1} × (${pascalState.a2} / ${pascalState.a1}) = ${f2.toLocaleString('id-ID')} N`;
+
+      const badgeLift = document.getElementById('pascal-badge-lift');
+      if (canLift) {
+        badgeLift.textContent = '✅ Gaya Cukup!';
+        badgeLift.className = 'px-2.5 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-[11px] font-bold';
+      } else {
+        badgeLift.textContent = '⚠️ F₂ Kurang Besar';
+        badgeLift.className = 'px-2.5 py-0.5 rounded-full bg-rose-500/20 text-rose-300 text-[11px] font-bold';
+      }
+    }
+
+    function triggerPascalPress() {
+      const f2 = pascalState.f1 * (pascalState.a2 / pascalState.a1);
+      const statusText = document.getElementById('pascal-status-text');
+
+      if (f2 >= pascalState.loadWeight) {
+        pascalState.pressing = true;
+        pascalState.pressProgress = 0;
+        statusText.innerHTML = `🚀 <strong>Berhasil!</strong> F₂ (${Math.round(f2).toLocaleString('id-ID')} N) ≥ Berat ${pascalState.loadName} (${pascalState.loadWeight.toLocaleString('id-ID')} N). Beban terangkat!`;
+        if (pascalState.loadType === 'car' && !appState.carLifted) {
+          appState.carLifted = true;
+          addXP(30, 'Berhasil Mengangkat Mobil dengan Hukum Pascal');
+          unlockBadge('pascal_lift');
+        }
+      } else {
+        pascalState.pressing = false;
+        pascalState.pressProgress = 0.12;
+        setTimeout(() => { pascalState.pressProgress = 0; }, 350);
+        statusText.innerHTML = `❌ <strong>Gagal terangkat!</strong> F₂ (${Math.round(f2).toLocaleString('id-ID')} N) masih lebih kecil dari berat ${pascalState.loadName} (${pascalState.loadWeight.toLocaleString('id-ID')} N). Perbesar F₁ atau A₂!`;
+      }
+    }
+
+    // Resize Canvas Responsif
+    function resizeCanvases() {
+      ['canvas-hidro', 'canvas-pascal'].forEach(id => {
+        const canvas = document.getElementById(id);
+        if (!canvas) return;
+        const rect = canvas.parentElement.getBoundingClientRect();
+        if (rect.width > 0 && rect.height > 0) {
+          canvas.width = rect.width;
+          canvas.height = rect.height;
+        }
+      });
+    }
+
+    // Interaksi Drag Sensor Manometer pada Canvas Hidrostatis
+    function setupHidroCanvasInteraction() {
+      const canvas = document.getElementById('canvas-hidro');
+      const getDepthFromY = (clientY) => {
+        const rect = canvas.getBoundingClientRect();
+        const y = clientY - rect.top;
+        const topY = 55;
+        const bottomY = canvas.height - 45;
+        const clamped = Math.max(topY, Math.min(bottomY, y));
+        const depth = ((clamped - topY) / (bottomY - topY)) * 10;
+        return Math.round(depth * 2) / 2;
+      };
+
+      canvas.addEventListener('pointerdown', (e) => {
+        hidroState.draggingSensor = true;
+        hidroState.depth = getDepthFromY(e.clientY);
+        updateHidroReadout();
+      });
+      window.addEventListener('pointermove', (e) => {
+        if (!hidroState.draggingSensor) return;
+        hidroState.depth = getDepthFromY(e.clientY);
+        updateHidroReadout();
+      });
+      window.addEventListener('pointerup', () => {
+        hidroState.draggingSensor = false;
+      });
+    }
+
+    // Render Loop Animasi Kedua Canvas
+    function renderSimulations() {
+      hidroState.animPhase += 0.08;
+
+      // 1. Render Tangki Hidrostatis
+      const cH = document.getElementById('canvas-hidro');
+      if (cH && cH.width > 0 && activeSubSim === 'hidro') {
+        const ctx = cH.getContext('2d');
+        const w = cH.width;
+        const h = cH.height;
+        ctx.clearRect(0, 0, w, h);
+
+        // Background Lab Gelap Elegan
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+
+        const tankX = Math.max(36, w * 0.1);
+        const tankW = Math.min(190, w * 0.36);
+        const topY = 55;
+        const bottomY = h - 45;
+        const tankH = bottomY - topY;
+
+        // Isi Cairan di dalam Tangki
+        ctx.fillStyle = hidroState.liquidColor;
+        ctx.globalAlpha = 0.85;
+        ctx.fillRect(tankX, topY, tankW, tankH);
+        ctx.globalAlpha = 1;
+
+        // Gelombang Permukaan Cairan
+        ctx.beginPath();
+        ctx.moveTo(tankX, topY);
+        for (let x = 0; x <= tankW; x += 6) {
+          const waveY = topY + Math.sin(x * 0.08 + hidroState.animPhase) * 2.5;
+          ctx.lineTo(tankX + x, waveY);
+        }
+        ctx.strokeStyle = '#bae6fd';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Dinding Tangki
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(tankX, topY - 12);
+        ctx.lineTo(tankX, bottomY);
+        ctx.lineTo(tankX + tankW, bottomY);
+        ctx.lineTo(tankX + tankW, topY - 12);
+        ctx.stroke();
+
+        // Skala Kedalaman (0m - 10m) di sisi kiri tangki
+        ctx.fillStyle = '#cbd5e1';
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        for (let m = 0; m <= 10; m += 2) {
+          const sy = topY + (m / 10) * tankH;
+          ctx.fillText(`${m}m`, tankX - 30, sy + 4);
+          ctx.fillRect(tankX - 6, sy, 6, 2);
+        }
+
+        // 3 Lubang Pancaran pada Kedalaman 2.5m, 5.5m, 8.5m
+        const holeDepths = [2.5, 5.5, 8.5];
+        holeDepths.forEach((hd) => {
+          const hy = topY + (hd / 10) * tankH;
+          const hx = tankX + tankW;
+
+          // Lubang di dinding kanan
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(hx - 2, hy - 4, 6, 8);
+
+          if (hidroState.leaksOpen) {
+            // Kecepatan horizontal sebanding akar kedalaman & massa jenis
+            const vFactor = Math.sqrt(hd / 10) * (hidroState.rho / 1000) * (w * 0.42);
+            ctx.beginPath();
+            ctx.moveTo(hx + 3, hy);
+            for (let t = 0; t <= 1; t += 0.05) {
+              const px = hx + 3 + t * vFactor;
+              const py = hy + (t * t) * (bottomY - hy + 22);
+              if (py <= bottomY + 12) {
+                ctx.lineTo(px, py);
+              }
+            }
+            ctx.strokeStyle = hidroState.liquidColor;
+            ctx.lineWidth = 4;
+            ctx.lineCap = 'round';
+            ctx.stroke();
+          }
+        });
+
+        // Sensor Manometer Interaktif (Kuning)
+        const sensorY = topY + (hidroState.depth / 10) * tankH;
+        const sensorX = tankX + tankW * 0.48;
+
+        // Kabel Sensor ke Atas
+        ctx.strokeStyle = '#fde047';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(sensorX, topY - 18);
+        ctx.lineTo(sensorX, sensorY);
+        ctx.stroke();
+
+        // Kepala Sensor
+        ctx.fillStyle = '#facc15';
+        ctx.beginPath();
+        ctx.arc(sensorX, sensorY, 11, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.strokeStyle = '#0f172a';
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+
+        // Label Sensor
+        ctx.fillStyle = '#fef08a';
+        ctx.font = 'bold 11px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(`Sensor (h = ${hidroState.depth.toFixed(1)} m)`, sensorX - 42, sensorY - 16);
+      }
+
+      // 2. Render Dongkrak Hidrolik (Hukum Pascal)
+      const cP = document.getElementById('canvas-pascal');
+      if (cP && cP.width > 0 && activeSubSim === 'pascal') {
+        const ctx = cP.getContext('2d');
+        const w = cP.width;
+        const h = cP.height;
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.fillStyle = '#0f172a';
+        ctx.fillRect(0, 0, w, h);
+
+        // Update animasi tekanan tuas
+        if (pascalState.pressing && pascalState.pressProgress < 1) {
+          pascalState.pressProgress = Math.min(1, pascalState.pressProgress + 0.03);
+        }
+
+        const baseBottom = h - 42;
+        const tubeH = 42;
+        const leftX = w * 0.16;
+        const rightX = w * 0.52;
+
+        // Lebar visual piston mengikuti skala A1 & A2
+        const w1 = 26 + (pascalState.a1 / 50) * 28;
+        const w2 = 75 + (pascalState.a2 / 500) * 85;
+
+        const maxStroke1 = 55;
+        const stroke1 = pascalState.pressProgress * maxStroke1;
+        // Hukum kekekalan volume: delta_y2 = delta_y1 * (A1 / A2)
+        const stroke2 = Math.max(stroke1 * (pascalState.a1 / pascalState.a2) * 2.2, pascalState.pressProgress * 28);
+
+        const col1Top = baseBottom - 155 + stroke1;
+        const col2Top = baseBottom - 140 - stroke2;
+
+        // Cairan Hidrolik Biru Cyan Terang
+        ctx.fillStyle = '#0284c7';
+        // Tabung Kiri
+        ctx.fillRect(leftX, col1Top, w1, baseBottom - col1Top);
+        // Pipa Penghubung Bawah
+        ctx.fillRect(leftX, baseBottom - tubeH, (rightX + w2) - leftX, tubeH);
+        // Tabung Kanan
+        ctx.fillRect(rightX, col2Top, w2, baseBottom - col2Top);
+
+        // Dinding Bejana Hidrolik
+        ctx.strokeStyle = '#94a3b8';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.moveTo(leftX, baseBottom - 180);
+        ctx.lineTo(leftX, baseBottom);
+        ctx.lineTo(rightX + w2, baseBottom);
+        ctx.lineTo(rightX + w2, baseBottom - 180);
+        ctx.moveTo(leftX + w1, baseBottom - 180);
+        ctx.lineTo(leftX + w1, baseBottom - tubeH);
+        ctx.lineTo(rightX, baseBottom - tubeH);
+        ctx.lineTo(rightX, baseBottom - 180);
+        ctx.stroke();
+
+        // Piston Kecil (A1)
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(leftX + 2, col1Top - 12, w1 - 4, 12);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(leftX + w1 / 2 - 4, col1Top - 48, 8, 36);
+
+        // Panah Gaya F1
+        ctx.fillStyle = '#f43f5e';
+        ctx.font = 'bold 12px "JetBrains Mono", monospace';
+        ctx.fillText(`F₁ = ${pascalState.f1} N`, leftX - 10, col1Top - 56);
+
+        // Piston Besar (A2)
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(rightX + 2, col2Top - 14, w2 - 4, 14);
+        ctx.fillStyle = '#94a3b8';
+        ctx.fillRect(rightX + w2 / 2 - 7, col2Top - 38, 14, 24);
+        // Platform Penyangga
+        ctx.fillStyle = '#cbd5e1';
+        ctx.fillRect(rightX - 6, col2Top - 44, w2 + 12, 8);
+
+        // Gambar Beban di Atas Platform (Kotak / Motor / Mobil)
+        const loadCenterX = rightX + w2 / 2;
+        const platformY = col2Top - 44;
+
+        if (pascalState.loadType === 'box') {
+          ctx.fillStyle = '#d97706';
+          ctx.fillRect(loadCenterX - 28, platformY - 46, 56, 46);
+          ctx.strokeStyle = '#92400e';
+          ctx.lineWidth = 2;
+          ctx.strokeRect(loadCenterX - 28, platformY - 46, 56, 46);
+        } else if (pascalState.loadType === 'moto') {
+          // Ilustrasi Motor
+          ctx.fillStyle = '#ef4444';
+          ctx.beginPath();
+          ctx.roundRect(loadCenterX - 36, platformY - 36, 72, 20, 8);
+          ctx.fill();
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.arc(loadCenterX - 24, platformY - 12, 12, 0, Math.PI * 2);
+          ctx.arc(loadCenterX + 24, platformY - 12, 12, 0, Math.PI * 2);
+          ctx.fill();
+        } else {
+          // Ilustrasi Mobil
+          ctx.fillStyle = '#3b82f6';
+          ctx.beginPath();
+          ctx.roundRect(loadCenterX - 54, platformY - 36, 108, 24, 8);
+          ctx.fill();
+          ctx.fillStyle = '#60a5fa';
+          ctx.beginPath();
+          ctx.roundRect(loadCenterX - 34, platformY - 54, 64, 22, 8);
+          ctx.fill();
+          ctx.fillStyle = '#1e293b';
+          ctx.beginPath();
+          ctx.arc(loadCenterX - 32, platformY - 12, 12, 0, Math.PI * 2);
+          ctx.arc(loadCenterX + 32, platformY - 12, 12, 0, Math.PI * 2);
+          ctx.fill();
+        }
+
+        // Label Berat Beban & Panah Tekanan Fluida
+        ctx.fillStyle = '#fde047';
+        ctx.font = 'bold 12px "Plus Jakarta Sans", sans-serif';
+        ctx.fillText(`${pascalState.loadName} (${pascalState.loadWeight} N)`, loadCenterX - 48, platformY - 62);
+
+        ctx.fillStyle = '#e0f2fe';
+        ctx.font = 'bold 11px "JetBrains Mono", monospace';
+        ctx.fillText('Tekanan P₁ = P₂ Diteruskan ke Segala Arah', leftX + 24, baseBottom - 16);
+      }
+
+      requestAnimationFrame(renderSimulations);
+    }
+
+    // =========================================================================
+    // 7. TAB 3: TANTANGAN HITUNG (GENERATOR SOAL DINAMIS)
+    // =========================================================================
+    let currentTopicFilter = 'all';
+    let currentChallenge = null;
+    let currentChallengeSolved = false;
+
+    function setChallengeTopic(topic, btnEl) {
+      currentTopicFilter = topic;
+      document.querySelectorAll('.topic-filter-btn').forEach(b => {
+        b.className = 'topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200';
+      });
+      btnEl.className = 'topic-filter-btn px-3 py-1.5 rounded-xl text-xs font-bold bg-slate-900 text-white';
+      generateMathChallenge();
+    }
+
+    function randInt(min, max, step = 1) {
+      const count = Math.floor((max - min) / step) + 1;
+      return min + Math.floor(Math.random() * count) * step;
+    }
+
+    function generateMathChallenge() {
+      currentChallengeSolved = false;
+      const topics = currentTopicFilter === 'all' ? ['padat', 'hidro', 'pascal'] : [currentTopicFilter];
+      const chosen = topics[Math.floor(Math.random() * topics.length)];
+
+      if (chosen === 'padat') {
+        const force = randInt(200, 1200, 100);
+        const areaOptions = [0.02, 0.04, 0.05, 0.1, 0.2, 0.25, 0.5];
+        const area = areaOptions[Math.floor(Math.random() * areaOptions.length)];
+        const answer = force / area;
+
+        currentChallenge = {
+          topicLabel: 'Tekanan Zat Padat',
+          question: `Sebuah peti kayu memberikan gaya tekan sebesar ${force} N pada lantai. Jika luas alas peti yang menyentuh lantai adalah ${String(area).replace('.', ',')} m², berapakah besar tekanan yang dialami lantai?`,
+          unit: 'Pa',
+          answer: answer,
+          hint: `Gunakan rumus tekanan zat padat: P = F / A, dengan F = ${force} N dan A = ${String(area).replace('.', ',')} m².`,
+          steps: `Diketahui:\n• Gaya tekan (F) = ${force} N\n• Luas bidang tekan (A) = ${String(area).replace('.', ',')} m²\n\nPenyelesaian:\nP = F / A\nP = ${force} / ${String(area).replace('.', ',')}\nP = ${answer.toLocaleString('id-ID')} Pa`
+        };
+      } else if (chosen === 'hidro') {
+        const liquids = [
+          { name: 'air tawar', rho: 1000 },
+          { name: 'air laut', rho: 1025 },
+          { name: 'minyak kelapa', rho: 800 }
+        ];
+        const liq = liquids[Math.floor(Math.random() * liquids.length)];
+        const depth = randInt(2, 15, 1);
+        const answer = liq.rho * 10 * depth;
+
+        currentChallenge = {
+          topicLabel: 'Tekanan Hidrostatis',
+          question: `Seorang penyelam berada pada kedalaman ${depth} meter di bawah permukaan ${liq.name} yang memiliki massa jenis ${liq.rho} kg/m³. Jika percepatan gravitasi g = 10 m/s², hitunglah tekanan hidrostatis yang dialami penyelam tersebut!`,
+          unit: 'Pa',
+          answer: answer,
+          hint: `Kalikan massa jenis zat cair (ρ = ${liq.rho}), gravitasi (g = 10), dan kedalaman (h = ${depth} m) menggunakan rumus Ph = ρ × g × h.`,
+          steps: `Diketahui:\n• Massa jenis (ρ) = ${liq.rho} kg/m³\n• Gravitasi (g) = 10 m/s²\n• Kedalaman (h) = ${depth} m\n\nPenyelesaian:\nPh = ρ × g × h\nPh = ${liq.rho} × 10 × ${depth}\nPh = ${answer.toLocaleString('id-ID')} Pa`
+        };
+      } else {
+        const a1 = randInt(5, 25, 5);
+        const multiplier = randInt(4, 20, 2);
+        const a2 = a1 * multiplier;
+        const f1 = randInt(50, 400, 50);
+        const answer = f1 * (a2 / a1);
+
+        currentChallenge = {
+          topicLabel: 'Hukum Pascal',
+          question: `Sebuah dongkrak hidrolik memiliki luas penampang piston kecil (A₁) sebesar ${a1} cm² dan piston besar (A₂) sebesar ${a2} cm². Jika pada piston kecil diberikan gaya tekan (F₁) sebesar ${f1} N, berapakah gaya angkat (F₂) yang dihasilkan pada piston besar?`,
+          unit: 'N',
+          answer: answer,
+          hint: `Gunakan perbandingan Hukum Pascal: F₁ / A₁ = F₂ / A₂, sehingga F₂ = F₁ × (A₂ / A₁).`,
+          steps: `Diketahui:\n• Gaya tekan (F₁) = ${f1} N\n• Luas piston kecil (A₁) = ${a1} cm²\n• Luas piston besar (A₂) = ${a2} cm²\n\nPenyelesaian:\nF₂ = F₁ × (A₂ / A₁)\nF₂ = ${f1} × (${a2} / ${a1})\nF₂ = ${f1} × ${multiplier} = ${answer.toLocaleString('id-ID')} N`
+        };
+      }
+
+      // Render ke UI
+      document.getElementById('challenge-badge-topic').textContent = currentChallenge.topicLabel;
+      document.getElementById('challenge-question-text').textContent = currentChallenge.question;
+      document.getElementById('challenge-unit-label').textContent = currentChallenge.unit;
+      document.getElementById('challenge-answer-input').value = '';
+      document.getElementById('challenge-hint-text').textContent = currentChallenge.hint;
+      document.getElementById('challenge-hint-box').classList.add('hidden');
+      document.getElementById('challenge-feedback-box').classList.add('hidden');
+    }
+
+    function toggleChallengeHint() {
+      document.getElementById('challenge-hint-box').classList.toggle('hidden');
+    }
+
+    function checkChallengeAnswer(e) {
+      e.preventDefault();
+      if (!currentChallenge) return;
+
+      const userVal = parseFloat(document.getElementById('challenge-answer-input').value);
+      if (isNaN(userVal)) return;
+
+      const expected = currentChallenge.answer;
+      const tolerance = Math.abs(expected * 0.02); // toleransi pembulatan 2%
+      const isCorrect = Math.abs(userVal - expected) <= tolerance;
+
+      const fbBox = document.getElementById('challenge-feedback-box');
+      const fbTitle = document.getElementById('challenge-feedback-title');
+      const fbSteps = document.getElementById('challenge-solution-steps');
+
+      fbBox.classList.remove('hidden');
+      fbSteps.textContent = currentChallenge.steps;
+
+      if (isCorrect) {
+        fbBox.className = 'p-5 rounded-2xl border border-emerald-300 bg-emerald-50 space-y-2 animate-pop';
+        fbTitle.className = 'font-extrabold text-base text-emerald-800';
+        fbTitle.textContent = `🎉 Hebat! Jawabanmu Benar (${expected.toLocaleString('id-ID')} ${currentChallenge.unit})!`;
+
+        if (!currentChallengeSolved) {
+          currentChallengeSolved = true;
+          appState.challengesSolved += 1;
+          appState.streak += 1;
+          addXP(50, 'Menyelesaikan Tantangan Hitung');
+          if (appState.challengesSolved >= 3) {
+            unlockBadge('math_wizard');
+          }
+        }
+      } else {
+        fbBox.className = 'p-5 rounded-2xl border border-rose-300 bg-rose-50 space-y-2 animate-pop';
+        fbTitle.className = 'font-extrabold text-base text-rose-800';
+        fbTitle.textContent = `❌ Kurang tepat! Jawabanmu: ${userVal.toLocaleString('id-ID')} ${currentChallenge.unit}. Perhatikan pembahasannya:`;
+        appState.streak = 0;
+        saveState();
+      }
+    }
+
+    // =========================================================================
+    // 8. TAB 4: EVALUASI 8 SOAL (TIMER + 3 NYAWA) & GOOGLE APPS SCRIPT
+    // =========================================================================
+    const EVALUATION_QUESTIONS = [
+      {
+        q: '1. Faktor-faktor yang memengaruhi besarnya tekanan pada zat padat adalah...',
+        options: [
+          'Gaya tekan dan massa jenis benda',
+          'Gaya tekan dan luas bidang tekan',
+          'Luas bidang tekan dan kedalaman',
+          'Massa jenis dan percepatan gravitasi'
+        ],
+        correct: 1,
+        explanation: 'Berdasarkan rumus P = F / A, tekanan zat padat dipengaruhi oleh gaya tekan (F) dan luas bidang tekan (A).'
+      },
+      {
+        q: '2. Sebuah balok bermassa 20 kg (g = 10 m/s²) diletakkan di atas lantai dengan luas alas 0,5 m². Besar tekanan balok pada lantai adalah...',
+        options: ['100 Pa', '200 Pa', '400 Pa', '1.000 Pa'],
+        correct: 2,
+        explanation: 'F = m × g = 20 × 10 = 200 N. Maka P = F / A = 200 / 0,5 = 400 Pa.'
+      },
+      {
+        q: '3. Empat ekor ikan berada di dalam akuarium pada kedalaman berbeda. Ikan yang mengalami tekanan hidrostatis paling besar adalah ikan yang berada pada...',
+        options: [
+          'Dekat permukaan air (h = 10 cm)',
+          'Tengah akuarium (h = 30 cm)',
+          'Dekat dasar akuarium (h = 60 cm)',
+          'Semua ikan mengalami tekanan yang sama'
+        ],
+        correct: 2,
+        explanation: 'Tekanan hidrostatis (Ph = ρ·g·h) berbanding lurus dengan kedalaman (h). Semakin dalam, tekanan semakin besar.'
+      },
+      {
+        q: '4. Hitung tekanan hidrostatis pada kedalaman 4 meter di dalam kolam air tawar (ρ = 1.000 kg/m³, g = 10 m/s²)!',
+        options: ['4.000 Pa', '40.000 Pa', '400 Pa', '250 Pa'],
+        correct: 1,
+        explanation: 'Ph = ρ × g × h = 1.000 × 10 × 4 = 40.000 Pa.'
+      },
+      {
+        q: '5. Alat-alat berikut yang bekerja berdasarkan prinsip Hukum Pascal adalah...',
+        options: [
+          'Kapal selam dan balon udara',
+          'Dongkrak hidrolik dan rem cakram mobil',
+          'Jarum suntik dan pisau tajam',
+          'Termometer dan barometer raksa'
+        ],
+        correct: 1,
+        explanation: 'Dongkrak hidrolik dan rem hidrolik/cakram memanfaatkan Hukum Pascal untuk meneruskan tekanan fluida dalam ruang tertutup.'
+      },
+      {
+        q: '6. Pada dongkrak hidrolik, luas penampang kecil A₁ = 20 cm² dan luas penampang besar A₂ = 200 cm². Jika gaya tekan F₁ = 150 N, gaya angkat F₂ sebesar...',
+        options: ['1.500 N', '3.000 N', '150 N', '300 N'],
+        correct: 0,
+        explanation: 'F₂ = F₁ × (A₂ / A₁) = 150 × (200 / 20) = 150 × 10 = 1.500 N.'
+      },
+      {
+        q: '7. Mengapa jarum jahit dibuat memiliki ujung yang sangat runcing?',
+        options: [
+          'Agar gaya dorong tangan menjadi lebih kecil',
+          'Agar luas bidang tekan kecil sehingga menghasilkan tekanan yang sangat besar',
+          'Agar massa jenis jarum bertambah besar',
+          'Agar mengurangi gesekan udara'
+        ],
+        correct: 1,
+        explanation: 'Ujung yang runcing memperkecil luas permukaan (A) sehingga tekanan (P = F/A) menjadi sangat besar dan mudah menembus kain.'
+      },
+      {
+        q: '8. Jika seorang penyelam berpindah dari danau air tawar (ρ = 1.000 kg/m³) ke laut (ρ = 1.025 kg/m³) pada kedalaman yang sama, maka tekanan hidrostatis yang dialaminya akan...',
+        options: [
+          'Berkurang karena air laut lebih asin',
+          'Tetap sama karena kedalamannya sama',
+          'Bertambah besar karena massa jenis air laut lebih besar',
+          'Menjadi nol'
+        ],
+        correct: 2,
+        explanation: 'Karena ρ air laut (1.025 kg/m³) > ρ air tawar (1.000 kg/m³), tekanan hidrostatis di laut lebih besar pada kedalaman yang sama.'
+      }
+    ];
+
+    let quizIndex = 0;
+    let quizCorrectCount = 0;
+    let quizLives = 3;
+    let quizTimeLeft = 45;
+    let quizTimerInterval = null;
+    let quizAnswered = false;
+
+    function startEvaluationQuiz() {
+      quizIndex = 0;
+      quizCorrectCount = 0;
+      quizLives = 3;
+      clearInterval(quizTimerInterval);
+
+      document.getElementById('quiz-start-screen').classList.add('hidden');
+      document.getElementById('quiz-end-screen').classList.add('hidden');
+      document.getElementById('quiz-active-screen').classList.remove('hidden');
+
+      renderQuizQuestion();
+    }
+
+    function renderQuizQuestion() {
+      quizAnswered = false;
+      quizTimeLeft = 45;
+      clearInterval(quizTimerInterval);
+
+      const item = EVALUATION_QUESTIONS[quizIndex];
+      document.getElementById('quiz-progress-label').textContent = `Soal ${quizIndex + 1} / ${EVALUATION_QUESTIONS.length}`;
+      document.getElementById('quiz-lives-display').textContent = '❤️'.repeat(quizLives) + '🖤'.repeat(3 - quizLives);
+      document.getElementById('quiz-timer-display').textContent = `${quizTimeLeft}s`;
+      document.getElementById('quiz-question-text').textContent = item.q;
+      document.getElementById('quiz-instant-feedback').classList.add('hidden');
+      document.getElementById('btn-next-quiz').classList.add('hidden');
+
+      const optContainer = document.getElementById('quiz-options-container');
+      const letters = ['A', 'B', 'C', 'D'];
+      optContainer.innerHTML = item.options.map((opt, idx) => `
+        <button onclick="selectQuizOption(${idx}, this)"
+          class="quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-slate-200 hover:border-sky-400 hover:bg-sky-50/60 text-xs sm:text-sm font-semibold text-slate-800 flex items-center gap-3 transition">
+          <span class="w-7 h-7 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-xs flex items-center justify-center shrink-0">${letters[idx]}</span>
+          <span>${opt}</span>
+        </button>
+      `).join('');
+
+      quizTimerInterval = setInterval(() => {
+        quizTimeLeft -= 1;
+        document.getElementById('quiz-timer-display').textContent = `${quizTimeLeft}s`;
+        if (quizTimeLeft <= 0) {
+          clearInterval(quizTimerInterval);
+          handleQuizTimeout();
+        }
+      }, 1000);
+    }
+
+    function handleQuizTimeout() {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      quizLives -= 1;
+      document.getElementById('quiz-lives-display').textContent = '❤️'.repeat(Math.max(0, quizLives)) + '🖤'.repeat(3 - Math.max(0, quizLives));
+
+      const item = EVALUATION_QUESTIONS[quizIndex];
+      const fb = document.getElementById('quiz-instant-feedback');
+      fb.classList.remove('hidden');
+      fb.className = 'p-4 rounded-2xl bg-amber-50 border border-amber-300 text-amber-950 text-xs sm:text-sm font-semibold animate-pop';
+      fb.innerHTML = `⏰ <strong>Waktu habis!</strong> ${item.explanation}`;
+
+      document.getElementById('btn-next-quiz').classList.remove('hidden');
+    }
+
+    function selectQuizOption(selectedIdx, btnEl) {
+      if (quizAnswered) return;
+      quizAnswered = true;
+      clearInterval(quizTimerInterval);
+
+      const item = EVALUATION_QUESTIONS[quizIndex];
+      const isCorrect = selectedIdx === item.correct;
+      const allBtns = document.querySelectorAll('.quiz-opt-btn');
+
+      allBtns.forEach((b, idx) => {
+        b.disabled = true;
+        if (idx === item.correct) {
+          b.className = 'quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-emerald-500 bg-emerald-50 text-emerald-950 text-xs sm:text-sm font-bold flex items-center gap-3';
+        } else if (idx === selectedIdx && !isCorrect) {
+          b.className = 'quiz-opt-btn w-full text-left p-3.5 rounded-2xl border-2 border-rose-500 bg-rose-50 text-rose-950 text-xs sm:text-sm font-bold flex items-center gap-3';
+        }
+      });
+
+      const fb = document.getElementById('quiz-instant-feedback');
+      fb.classList.remove('hidden');
+
+      if (isCorrect) {
+        quizCorrectCount += 1;
+        appState.streak += 1;
+        addXP(20, 'Jawaban Evaluasi Benar');
+        fb.className = 'p-4 rounded-2xl bg-emerald-50 border border-emerald-200 text-emerald-950 text-xs sm:text-sm font-semibold animate-pop';
+        fb.innerHTML = `✅ <strong>Benar!</strong> ${item.explanation}`;
+      } else {
+        quizLives -= 1;
+        appState.streak = 0;
+        saveState();
+        document.getElementById('quiz-lives-display').textContent = '❤️'.repeat(Math.max(0, quizLives)) + '🖤'.repeat(3 - Math.max(0, quizLives));
+        fb.className = 'p-4 rounded-2xl bg-rose-50 border border-rose-200 text-rose-950 text-xs sm:text-sm font-semibold animate-pop';
+        fb.innerHTML = `❌ <strong>Kurang tepat!</strong> ${item.explanation}`;
+      }
+
+      const nextBtn = document.getElementById('btn-next-quiz');
+      nextBtn.classList.remove('hidden');
+      nextBtn.textContent = (quizLives <= 0 || quizIndex === EVALUATION_QUESTIONS.length - 1)
+        ? 'Lihat Hasil Akhir →'
+        : 'Soal Berikutnya →';
+    }
+
+    function nextQuizQuestion() {
+      if (quizLives <= 0 || quizIndex >= EVALUATION_QUESTIONS.length - 1) {
+        finishEvaluationQuiz();
+      } else {
+        quizIndex += 1;
+        renderQuizQuestion();
+      }
+    }
+
+    function finishEvaluationQuiz() {
+      clearInterval(quizTimerInterval);
+      document.getElementById('quiz-active-screen').classList.add('hidden');
+      document.getElementById('quiz-end-screen').classList.remove('hidden');
+
+      const finalScore = Math.round((quizCorrectCount / EVALUATION_QUESTIONS.length) * 100);
+      if (appState.quizHighScore === null || finalScore > appState.quizHighScore) {
+        appState.quizHighScore = finalScore;
+      }
+      if (finalScore >= 80) {
+        unlockBadge('quiz_champion');
+      }
+      saveState();
+
+      document.getElementById('quiz-final-score-big').textContent = finalScore;
+      document.getElementById('quiz-final-correct').textContent = `${quizCorrectCount} / ${EVALUATION_QUESTIONS.length}`;
+
+      if (quizLives <= 0) {
+        document.getElementById('quiz-end-emoji').textContent = '💪';
+        document.getElementById('quiz-end-title').textContent = 'Nyawa Habis! Jangan Menyerah!';
+        document.getElementById('quiz-end-subtitle').textContent = 'Pelajari kembali materi dan simulasi, lalu coba evaluasi lagi untuk meningkatkan skormu.';
+      } else if (finalScore >= 80) {
+        document.getElementById('quiz-end-emoji').textContent = '🏆';
+        document.getElementById('quiz-end-title').textContent = 'Luar Biasa! Nilai Sangat Memuaskan!';
+        document.getElementById('quiz-end-subtitle').textContent = 'Kamu telah menguasai konsep Tekanan Zat Padat, Hidrostatis, dan Hukum Pascal!';
+      } else {
+        document.getElementById('quiz-end-emoji').textContent = '👏';
+        document.getElementById('quiz-end-title').textContent = 'Evaluasi Selesai!';
+        document.getElementById('quiz-end-subtitle').textContent = 'Skormu sudah tercatat di Rapor Digital. Kirimkan nilaimu ke guru melalui tombol di samping.';
+      }
+    }
+
+    // =========================================================================
+    // 9. INTEGRASI GOOGLE APPS SCRIPT & EKSPOR RAPOR (.JSON / PRINT)
+    // =========================================================================
+    function toggleGasConfig() {
+      document.getElementById('gas-config-box').classList.toggle('hidden');
+    }
+
+    function buildReportPayload() {
+      const level = Math.floor(appState.xp / 100) + 1;
+      return {
+        timestamp: new Date().toISOString(),
+        aplikasi: 'SciLab SMP - Tekanan Zat & Hukum Pascal',
+        nama_siswa: appState.name || 'Siswa Tamu',
+        kelas: appState.studentClass,
+        skor_evaluasi: appState.quizHighScore !== null ? appState.quizHighScore : 0,
+        total_xp: appState.xp,
+        level: level,
+        soal_hitung_selesai: appState.challengesSolved,
+        lencana: appState.badges.map(id => {
+          const b = BADGE_DEFINITIONS.find(x => x.id === id);
+          return b ? b.title : id;
+        }).join(', ') || 'Belum ada'
+      };
+    }
+
+    async function sendReportToGoogleSheets() {
+      const btn = document.getElementById('btn-send-gas');
+      const gasUrl = document.getElementById('gas-webapp-url').value.trim();
+      const payload = buildReportPayload();
+
+      btn.disabled = true;
+      const originalHTML = btn.innerHTML;
+      btn.innerHTML = `<i data-lucide="loader-2" class="w-4 h-4 animate-spin"></i> Mengirim Rapor ke Google Sheets...`;
+      lucide.createIcons();
+
+      try {
+        if (gasUrl) {
+          // Pengiriman nyata ke Google Apps Script Web App (mode no-cors agar kompatibel)
+          await fetch(gasUrl, {
+            method: 'POST',
+            mode: 'no-cors',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(payload)
+          });
+          showToast(`✅ Rapor ${payload.nama_siswa} (${payload.kelas}) berhasil dikirim ke Google Sheets!`, 'success');
+        } else {
+          // Simulasi pengiriman berhasil jika URL Apps Script belum diisi guru
+          await new Promise(resolve => setTimeout(resolve, 900));
+          showToast(`✅ [Mode Simulasi] Data rapor ${payload.nama_siswa} (Skor: ${payload.skor_evaluasi}, XP: ${payload.total_xp}) sukses dikirim!`, 'success');
+        }
+      } catch (err) {
+        showToast('⚠️ Gagal terhubung ke server Apps Script. Periksa URL Web App.', 'error');
+      } finally {
+        btn.disabled = false;
+        btn.innerHTML = originalHTML;
+        lucide.createIcons();
+      }
+    }
+
+    function downloadReportJSON() {
+      const payload = buildReportPayload();
+      const dataStr = 'data:text/json;charset=utf-8,' + encodeURIComponent(JSON.stringify(payload, null, 2));
+      const a = document.createElement('a');
+      const safeName = (payload.nama_siswa || 'siswa').toLowerCase().replace(/[^a-z0-9]/g, '_');
+      a.setAttribute('href', dataStr);
+      a.setAttribute('download', `rapor_scilab_tekanan_${safeName}.json`);
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast('📥 File Rapor .JSON berhasil diunduh!', 'info');
+    }
+
+    // =========================================================================
+    // 10. INISIALISASI SAAT HALAMAN DIMUAT
+    // =========================================================================
+    window.addEventListener('resize', resizeCanvases);
+
+    window.onload = function () {
+      loadState();
+      lucide.createIcons();
+
+      // Tampilkan modal profil di awal jika siswa belum mengisi nama
+      if (!appState.name) {
+        toggleProfileModal(true);
+      }
+
+      updateGamificationHUD();
+      restoreMiniQuizzesUI();
+      switchTab('materi');
+
+      // Inisialisasi Simulasi & Generator Soal
+      updateHidroReadout();
+      updatePascalParams();
+      setupHidroCanvasInteraction();
+      generateMathChallenge();
+
+      // Mulai loop animasi Canvas
+      resizeCanvases();
+      renderSimulations();
+    };
+  </script>
+</body>
+</html>
